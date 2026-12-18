@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Welding Consumable Control (demo)</title>
+<meta name="claude:search" content="A demo welding consumable control app. Sign in with a username and PIN, add users with yard roles, and view an audit trail. Data stays in the browser.">
+<style>
+:root{color-scheme:light dark;--bg:#eef1f3;--fg:#17232b;--card:#fff;--line:#b9c4cc;--accent:#0b5c73;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#11191e;--fg:#e5ecf0;--card:#1a252c;--line:#3b4b55;--accent:#5cc0d8;--on:#11191e}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{border-bottom:6px solid var(--accent);padding:14px 16px;font-weight:700}
+main{max-width:560px;margin:auto;padding:16px}
+input,select,button{box-sizing:border-box;width:100%;font:inherit;padding:12px;margin:5px 0;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+button{background:var(--accent);color:var(--on);border:0;font-weight:600}
+li{border-bottom:1px solid var(--line);padding:8px 0;font-size:14px;overflow-wrap:anywhere}.sheet{overflow-x:auto}table{border-collapse:collapse;font-size:13px;white-space:nowrap}th,td{border:1px solid var(--line);padding:6px 8px}th{background:var(--accent);color:var(--on)}td button{padding:6px 10px;margin:0}
+@media print{header,button,select,input,label,video{display:none!important}body{background:#fff;color:#000}main{max-width:none;overflow:visible}.sheet{overflow:visible}table{font-size:10px}}
+.idcard{background:#fff;color:#000;padding:6px;border-radius:4px;overflow-x:auto;margin-bottom:10px}.idt{border-collapse:collapse;width:100%;font-size:12px;white-space:normal}.idt td,.idt th{border:1.5px solid #000;padding:4px 6px;background:#fff;color:#000;text-align:center}.idt .l{text-align:left;font-weight:700}.idt .ph{width:100px}.idt .ph img{width:92px;height:112px;object-fit:cover}.idt #qr{display:inline-block}
+.half{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.half>div{border:1px solid var(--line);border-radius:6px;padding:8px}
+ul{list-style:none;padding:0}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:8px}.menu button{min-height:76px;margin:0}.menu button:first-child{grid-column:1/-1}
+</style></head><body><script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><header>Welding Consumable Control, demo</header><main id="app"></main>
+<script>
+const KEY='wccs-demo',ROLES=['Admin','Welding Engineer','Storekeeper','Supervisor','Auditor'];
+let db={users:[],log:[]},me=null,msg='',canSave=true,view='home';
+const MENU=['Daily Summary','Electrode Issue','Electrode Return','Electrode Holding','Electrode Baking','Welder ID Search','Stock / Inventory','Issue / Return Register','Project Reports'];
+const TYPES=['Electrode (SMAW)','FCAW wire','Metal-cored wire','SAW wire','SAW flux','Gouging carbon','To be confirmed'];
+const PRODUCTS=['Kobelco LB-52U','ESAB','Bohler','Revocore 38Ni','Hyundai Supercored 71H','Hyundai SF-70MX','OE-SD3','OP-121TT','Carbon gouging rod'];
+const OVEN={baking:{set:350,min:340,max:360},holding:{set:150,min:140,max:160}};
+let idMethod='Manual',qStart=0,period='day',date=new Date().toLocaleDateString('en-CA');
+try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){canSave=false}
+for(const x of [...(db.batches||[]),...(db.issues||[])])x.diameter=x.diameter.replace(/\s*mm$/i,'');
+const h=s=>{let x=2166136261;for(const c of s)x=Math.imul(x^c.charCodeAt(0),16777619);return(x>>>0).toString(16)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rowHash=r=>h(JSON.stringify([r.who,r.what,r.at,r.prev]));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){canSave=false}};
+function log(who,what){const r={who,what,at:new Date().toISOString(),prev:db.log.at(-1)?.hash||''};r.hash=rowHash(r);db.log.push(r);save()}
+const intact=()=>db.log.every((r,i)=>r.hash===rowHash(r)&&r.prev===(db.log[i-1]?.hash||''));
+const field=(n,p,t='text')=>`<input name="${n}" type="${t}" placeholder="${p}" autocapitalize="none" required>`;
+const canAdd=()=>['Admin','Welding Engineer'].includes(me.role);
+function results(q){
+ const all=db.welders||[],s=q.trim().toUpperCase(),found=all.filter(w=>w.id.includes(s)||w.name.toUpperCase().includes(s));
+ if(!found.length)return `<li role="alert">${all.length?'⚠ No registered welder matches.':'No welders yet.'}</li>`;
+ return found.slice(0,30).map(w=>`<li><strong>${esc(w.id)}</strong> ${esc(w.name)}<br>Project ${esc(w.project)}, ${w.active?'Active':'⚠ Inactive'}<button data-view="W:${esc(w.id)}">Open page</button>${canAdd()?`<button data-toggle="${esc(w.id)}">${w.active?'Deactivate':'Activate'}</button>`:''}</li>`).join('');
+}
+function addWelder(form){
+ const f=Object.fromEntries(new FormData(form)),id=f.wid.trim().toUpperCase(),name=f.wname.trim(),project=f.project.trim().toUpperCase();
+ db.welders||=[];
+ if(!canAdd())return;
+ if(!id||!name||!project)msg='Fill in all three fields.';
+ else if(db.welders.some(w=>w.id===id))msg=`Welder ID ${id} is already registered.`;
+ else{db.welders.push({id,name,project,active:true});log(me.name,`Added welder ${id}`);msg=`Welder ${id} added.`;view='W:'+id}
+ render();scrollTo(0,0);
+}
+document.addEventListener('input',e=>{if(e.target.id==='q'){if(e.target.value.length===1)qStart=Date.now();document.getElementById('res').innerHTML=results(e.target.value)}});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&e.target.id==='q'&&e.target.value.trim()){e.preventDefault();handleScan(e.target.value,(Date.now()-qStart)/e.target.value.length<50?'Barcode':'Manual')}
+});
+const canIssue=()=>['Admin','Storekeeper'].includes(me.role);
+const amount=(n,u)=>(u==='kg'?n/1000:n)+' '+u;
+function parseQty(text,unit){
+ const n=Number(text),q=unit==='kg'?Math.round(n*1000):n;
+ return text!==''&&Number.isSafeInteger(q)&&q>=0?q:null;
+}
+function welderPage(id){
+ const w=(db.welders||[]).find(w=>w.id===id),list=(db.issues||[]).filter(i=>i.welder===id).reverse();
+ if(!w)return '<p>Welder not found.</p>';
+ let v=`${w.photo?'':''}<h2>${esc(w.id)} ${esc(w.name)}</h2><svg id="bc" style="background:#fff;max-width:100%"></svg>${canAdd()?`<label>${w.photo?'Change':'Add'} photo<input id="photo" type="file" accept="image/*"></label>`:''}<p>Project ${esc(w.project)}, ${w.active?'Active':'⚠ Inactive: issue blocked'}</p>`;
+ v+=qualBlock(w);
+ if(canIssue()&&w.active)v+=`<h3>Issue electrode</h3><form id="issue">${['project','block','location'].map((n,i)=>`<input name="${n}" placeholder="${['Project','Block number','Work location'][i]}" value="${n==='project'?esc(w.project):''}" required>`).join('')}<input name="vessel" placeholder="Vessel name" required><input name="main" placeholder="Main code" required><input name="sub" placeholder="Sub code" required><select name="shift" aria-label="Shift"><option value="DS">Day shift</option><option value="NS">Night shift</option></select><input name="yard" placeholder="Yard or contractor" required><select name="stock" required><option value="">Choose stock batch</option>${(db.batches||[]).filter(b=>b.expiry>=today()&&issuable(b)>0).map(b=>`<option value="${b.key}">${esc(b.classification)} ${esc(b.diameter)} mm, ${esc(b.batch)}: ${amount(issuable(b),b.unit)}</option>`).join('')}</select><input name="qty" type="number" step="any" min="0" inputmode="decimal" placeholder="Quantity" required><button>Issue to ${esc(w.id)}</button></form>`;
+ v+='<h3>History and returns</h3><ul>'+(list.map(i=>{
+  const r=rets().find(r=>r.issue===i.no);
+  return `<li><strong>#${i.no} ${esc(i.classification)} ${esc(i.diameter)} mm</strong>, ${amount(i.qty,i.unit)}<br>Project ${esc(i.project)}, block ${esc(i.block)}, ${esc(i.location)}, batch ${esc(i.batch)}<br>Issued ${new Date(i.at).toLocaleString()} by ${esc(i.by)} (${i.method})<br>${!r&&(db.batches||[]).find(b=>b.key===i.stockKey)?.type===SMAW&&(Date.now()-new Date(i.at))/36e5>EXPOSURE_H?'⚠ Exposure limit of '+EXPOSURE_H+' h passed. Do not return to stock.<br>':''}`+(r?`Returned ${amount(r.qty,i.unit)}, consumed ${amount(i.qty-r.qty,i.unit)}<br>${new Date(r.at).toLocaleString()} by ${esc(r.by)}`:canIssue()?`<form data-issue="${i.no}"><input name="unused" type="number" step="any" min="0" inputmode="decimal" placeholder="Unused quantity returned (${i.unit}), 0 if none" required><select name="fate"><option>Back to stock</option><option>Rebake or scrap</option></select><button>Record return</button></form>`:'Open')+cancelUi(i,r)+'</li>';
+ }).join('')||'<li>No issues yet.</li>')+'</ul>';
+ return v;
+}
+const today=()=>new Date().toLocaleDateString('en-CA');
+const available=b=>b.qty+(db.issues||[]).filter(i=>i.stockKey===b.key&&!cancelled(i)).reduce((t,i)=>t-i.qty+rets().filter(r=>r.issue===i.no&&r.restock).reduce((s,r)=>s+r.qty,0),0);
+const rets=()=>(db.returns||[]).map(r=>{const c=(db.rcorr||[]).find(c=>c.issue===r.issue);return c&&(db.rapprovals||[]).some(a=>a.issue===r.issue)?{...r,qty:c.qty,corrected:true}:r});
+const cancelled=i=>(db.approvals||[]).some(a=>a.issue===i.no);
+const pendingCancel=i=>cancelled(i)?null:(db.cancels||[]).find(c=>c.issue===i.no);
+function corrUi(i,r){
+ const c=(db.rcorr||[]).find(c=>c.issue===i.no);
+ if((db.rapprovals||[]).some(a=>a.issue===i.no))return `<br>Return corrected (approved): ${esc(c.reason)}`;
+ if(c)return `<br>⚠ Return correction requested by ${esc(c.by)}: ${amount(c.qty,i.unit)}, ${esc(c.reason)}`+(canCheck()&&c.by!==me.name?`<button data-rapprove="${i.no}">Approve correction</button>`:' (waiting for approval)');
+ return canIssue()?`<form data-rcorr="${i.no}"><input name="qty" type="number" step="any" min="0" inputmode="decimal" placeholder="Correct returned quantity (${i.unit})" required><input name="reason" placeholder="Reason for correction" required><button>Request return correction</button></form>`:'';
+}
+const EXPORT_BAR='<button data-export="1">Download Excel (all records)</button><p>For PDF, use your browser menu: Share or Print, then Save as PDF.</p>';
+async function saveFile(name,data,type){
+ const dl=await window.claude?.use?.('downloads');
+ if(dl){await dl.save({filename:name,data});return}
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;
+ document.body.appendChild(a);a.click();a.remove();
+}
+function inPeriod(at){
+ const day=a=>new Date(a).toLocaleDateString('en-CA'),d=new Date(date+'T12:00');
+ d.setDate(d.getDate()-d.getDay());const from=day(d);d.setDate(d.getDate()+6);const to=day(d),x=day(at);
+ return period==='day'?x===date:period==='week'?x>=from&&x<=to:x.startsWith(date.slice(0,period==='month'?7:4));
+}
+function projectPage(){
+ const issues=(db.issues||[]).filter(i=>!cancelled(i)&&inPeriod(i.at)),R=rets();
+ const agg=keyf=>{
+  const m={};
+  for(const i of issues){
+   const r=R.find(r=>r.issue===i.no),k=keyf(i)+'|'+i.unit,t=m[k]||={name:keyf(i),unit:i.unit,issued:0,back:0,open:0,welders:new Set()};
+   t.issued+=i.qty;t.welders.add(i.welder);if(r)t.back+=r.qty;else t.open++;
+  }
+  return Object.values(m).sort((a,b)=>b.issued-a.issued);
+ };
+ const table=(rows,bars)=>{
+  const max={};for(const t of rows)max[t.unit]=Math.max(max[t.unit]||0,t.issued);
+  return rows.length?`<div class="sheet"><table><tr><th>Name</th><th>Welders</th><th>Issued</th><th>Returned</th><th>Consumed</th><th>Open</th>${bars?'<th>Comparison</th>':''}</tr>${rows.map(t=>`<tr><td>${esc(t.name)}</td><td>${t.welders.size}</td><td>${amount(t.issued,t.unit)}</td><td>${amount(t.back,t.unit)}</td><td>${t.open?'-':amount(t.issued-t.back,t.unit)}</td><td>${t.open}</td>${bars?`<td style="min-width:120px"><div style="background:var(--accent);height:12px;width:${Math.round(100*t.issued/max[t.unit])}%"></div></td>`:''}</tr>`).join('')}</table></div>`:'<p>No records.</p>';
+ };
+ return `<h2>Project Reports</h2><select id="period" aria-label="Period">${['day','week','month','year'].map(p=>`<option value="${p}"${p===period?' selected':''}>By ${p}</option>`).join('')}</select><input id="date" type="date" aria-label="Date" value="${date}"><h3>Compare projects</h3>${table(agg(i=>i.project),true)}<h3>By project and block</h3>${table(agg(i=>i.project+' / block '+i.block),false)}<p>Stock is held for the whole yard, not split by project. Consumed shows once every issue in the row is returned.</p>${EXPORT_BAR}`;
+}
+async function exportXlsx(){
+ try{
+  if(!window.XLSX){msg='⚠ Excel export needs an internet connection the first time.';render();return}
+  const q=(n,u)=>u==='kg'?n/1000:n,R=rets(),T=at=>at?new Date(at).toLocaleString():'';
+  const issues=(db.issues||[]).map(i=>{
+   const r=R.find(r=>r.issue===i.no),w=(db.welders||[]).find(w=>w.id===i.welder);
+   return {No:i.no,Welder:i.welder,Name:w?.name,Project:i.project,Block:i.block,Location:i.location,Vessel:i.vessel,Main:i.main,Sub:i.sub,Shift:i.shift,Yard:i.yard,Type:(db.batches||[]).find(b=>b.key===i.stockKey)?.type,Classification:i.classification,Size_mm:i.diameter,Batch:i.batch,Unit:i.unit,Issued:q(i.qty,i.unit),Issue_time:T(i.at),Issued_by:i.by,Method:i.method,Returned:r?q(r.qty,i.unit):'',Return_time:T(r?.at),Returned_by:r?.by,Consumed:r?q(i.qty-r.qty,i.unit):'',Status:cancelled(i)?'CANCELLED':r?'Returned':'Open',Return_corrected:r?.corrected?'Yes':''};
+  });
+  const wb=XLSX.utils.book_new(),add=(n,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.length?rows:[{Note:'No records'}]),n);
+  add('Issues and returns',issues);
+  add('Stock',(db.batches||[]).map(b=>({Type:b.type,Classification:b.classification,Size_mm:b.diameter,Batch:b.batch,Unit:b.unit,Received:q(b.qty,b.unit),Available:q(available(b),b.unit),Expiry:b.expiry})));
+  add('Baking and holding',(db.ovenLogs||[]).map(l=>({No:l.no,Kind:l.kind,Date:l.date,Oven:l.oven,Location:l.location,Shift:l.shift,Class:l.cls,Brand:l.brand,Size_mm:l.size,Batch:l.batch,Loading:l.load,Temp_C:l.temp,Start:l.start,End:l.end,Qty:q(l.qty,l.unit),Entered_by:l.by,Checked_by:(db.ovenChecks||[]).find(c=>c.log===l.no)?.by||''})));
+  add('Welders',(db.welders||[]).map(w=>({ID:w.id,Name:w.name,Project:w.project,Active:w.active?'Yes':'No',Process:w.process,Code:w.code,Date_qualified:w.qualified,Valid_until:w.valid,Issued_by:w.issuedBy,P_No:w.pno,F_No:w.fno,OD_NPS:w.od,Max_thickness:w.thk,Position:w.pos,Remarks:w.remarks})));
+  add('Audit trail',(db.log||[]).map(r=>({At:r.at,User:r.who,Action:r.what,Hash:r.hash})));
+  await saveFile(`welding-consumables-${today()}.xlsx`,XLSX.write(wb,{type:'array',bookType:'xlsx'}),'application/octet-stream');
+  log(me.name,'Exported Excel workbook');msg='Excel file saved.';
+ }catch(e){msg=e?.code==='declined'?'Download cancelled.':'⚠ Could not save the file in this view. Open the page in a browser.'}
+ render();
+}
+function backupPage(){
+ return `<h2>Backup</h2><button data-backup="1">Download backup (JSON)</button><p>The backup holds every record and the user PIN codes in hashed form. Keep it private.</p><label>Restore from a backup file<input id="restore" type="file" accept=".json,application/json"></label><p>Restore replaces all data on this device, but only if the audit chain in the file is intact. You will be signed out.</p>`;
+}
+async function backupNow(){
+ try{
+  await saveFile(`wccs-backup-${today()}.json`,JSON.stringify(db),'application/json');
+  log(me.name,'Backup downloaded');msg='Backup saved.';
+ }catch(e){msg=e?.code==='declined'?'Backup cancelled.':'⚠ Could not save the backup in this view.'}
+ render();
+}
+function restoreFile(file){
+ if(!file||me?.role!=='Admin')return;
+ const rd=new FileReader();
+ rd.onload=()=>{
+  try{
+   const d=JSON.parse(rd.result);
+   if(!Array.isArray(d.users)||!Array.isArray(d.log))throw 0;
+   let prev='';
+   for(const r of d.log){if(r.hash!==rowHash(r)||r.prev!==prev)throw 0;prev=r.hash}
+   db=d;log('system','Database restored from backup');me=null;view='home';msg='Backup restored. Sign in again.';
+  }catch(e){msg='⚠ Restore refused: the file is not a valid backup or its audit chain is broken.'}
+  render();
+ };
+ rd.readAsText(file);
+}
+function setPhoto(file){
+ if(!file||!canAdd()||!view.startsWith('W:'))return;
+ const id=view.slice(2),w=(db.welders||[]).find(w=>w.id===id),rd=new FileReader();
+ rd.onload=()=>{
+  const img=new Image();
+  img.onload=()=>{
+   const s=Math.min(1,200/Math.max(img.width,img.height)),c=document.createElement('canvas');
+   c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+   w.photo=c.toDataURL('image/jpeg',0.7);log(me.name,`Photo updated for welder ${id}`);render();
+  };
+  img.src=rd.result;
+ };
+ rd.readAsDataURL(file);
+}
+const QKEYS=['process','code','qualified','valid','issuedBy','issuerName','pno','fno','od','thk','pos','remarks'];
+function cardHtml(w){
+ const C=db.cardCfg||{},t=x=>esc(x||''),photo=w.photo?`<img src="${w.photo}" alt="">`:'<span>No photo</span>';
+ return `<div class="idcard"><table class="idt"><tr><td colspan="3" class="l"><small>${t(C.company)||'COMPANY NAME'}</small><br><b>WELDER ID CARD</b></td></tr><tr><td class="l">Name:</td><td>${t(w.name)}</td><td rowspan="5" class="ph">${photo}</td></tr><tr><td class="l">Welder No:</td><td>${t(w.id)}</td></tr><tr><td class="l">Date Qualified:</td><td>${t(w.qualified)}</td></tr><tr><td class="l">Code:</td><td>${t(w.code)}</td></tr><tr><td class="l">Issued By:</td><td>${t(w.issuedBy)}</td></tr><tr><td class="l">Name:</td><td>${t(w.issuerName)}</td><td rowspan="2" class="ph"><div id="qr"></div></td></tr><tr><td class="l">Signature:</td><td>&nbsp;</td></tr></table></div><div class="idcard"><table class="idt"><tr><th rowspan="2">PROCESS (ES):</th><th colspan="5">RANGE QUALIFIED</th></tr><tr><th>P. No / Gr. No.</th><th>F. No.</th><th>OD. (mm) / NPS</th><th>Max. Thk (mm)*</th><th>Pos*</th></tr><tr><td>${t(w.process)}</td><td>${t(w.pno)}</td><td>${t(w.fno)}</td><td>${t(w.od)}</td><td>${t(w.thk)}</td><td>${t(w.pos)}</td></tr><tr><th>Remarks</th><td colspan="5" class="l">${t(w.remarks)}</td></tr><tr><td colspan="6" class="l">Form No: ${t(C.formNo)} &nbsp; Rev: ${t(C.rev)} &nbsp; Date: ${t(C.formDate)}</td></tr></table></div><p>To save the card as PDF, use your browser’s Print or Share menu.</p>`;
+}
+function saveCfg(form){
+ if(!canAdd())return;
+ const f=Object.fromEntries(new FormData(form));
+ db.cardCfg=Object.fromEntries(['company','formNo','rev','formDate'].map(k=>[k,(f[k]||'').trim()]));
+ log(me.name,'Updated welder card header and form details');msg='Card details saved.';
+ render();
+}
+function qualMsg(w,b){
+ const need={'Electrode (SMAW)':'SMAW','FCAW wire':'FCAW','Metal-cored wire':'FCAW','SAW wire':'SAW','SAW flux':'SAW'}[b?.type];
+ if(w?.valid&&w.valid<today())return `⚠ Not issued. Qualification of ${w.id} expired on ${w.valid}.`;
+ if(w?.process&&need&&!w.process.toUpperCase().includes(need))return `⚠ Not issued. ${w.id} is qualified for ${w.process}, not ${need}.`;
+ return '';
+}
+function qualBlock(w){
+ const rows=[['Process',w.process],['Code',w.code],['Date qualified',w.qualified],['Valid until',w.valid],['Issued by',w.issuedBy],['P No / Gr No',w.pno],['F No',w.fno],['OD (mm) / NPS',w.od],['Max thickness (mm)',w.thk],['Position',w.pos],['Remarks',w.remarks]];
+ const inp=(k,l,t='text')=>`<label>${l}<input name="${k}" type="${t}" value="${esc(w[k]||'')}"${k==='process'?' list="procs"':''}></label>`;
+ return `<h3>Welder ID card</h3>${cardHtml(w)}${w.valid&&w.valid<today()?'<p>⚠ Qualification expired: issue blocked.</p>':''}`+(canAdd()?`<form id="wqual"><datalist id="procs"><option value="SMAW"><option value="FCAW"><option value="SMAW & FCAW"><option value="SAW"></datalist>${inp('process','Process qualified')}${inp('code','Code, e.g. AWS D1.1')}${inp('qualified','Date qualified','date')}${inp('valid','Valid until (optional)','date')}${inp('issuedBy','Issued by')}${inp('issuerName','Approver name (card signatory)')}${inp('pno','P No / Gr No')}${inp('fno','F No')}${inp('od','OD (mm) / NPS')}${inp('thk','Max thickness (mm)')}${inp('pos','Position')}${inp('remarks','Remarks')}<button>Save qualification</button></form><h3>Card header and form details (all cards)</h3><form id="cardcfg"><label>Company name<input name="company" value="${esc((db.cardCfg||{}).company||'')}"></label><label>Form no.<input name="formNo" value="${esc((db.cardCfg||{}).formNo||'')}"></label><label>Rev.<input name="rev" value="${esc((db.cardCfg||{}).rev||'')}"></label><label>Form date<input name="formDate" value="${esc((db.cardCfg||{}).formDate||'')}"></label><button>Save card details</button></form>`:'');
+}
+function saveQual(form){
+ if(!canAdd()||!view.startsWith('W:'))return;
+ const w=(db.welders||[]).find(w=>w.id===view.slice(2)),f=Object.fromEntries(new FormData(form));
+ if(!w)return;
+ for(const k of QKEYS)w[k]=(f[k]||'').trim();
+ log(me.name,`Updated qualification details of welder ${w.id}`);msg='Qualification saved.';
+ render();scrollTo(0,0);
+}
+function cancelUi(i,r){
+ if(cancelled(i))return '<br><strong>CANCELLED</strong> (approved), stock restored';
+ if(r)return corrUi(i,r);
+ const p=pendingCancel(i);
+ if(p)return `<br>⚠ Cancellation requested by ${esc(p.by)}: ${esc(p.reason)}`+(canCheck()&&p.by!==me.name?`<button data-approve="${i.no}">Approve cancellation</button>`:' (waiting for approval)');
+ return canIssue()?`<form data-cancel="${i.no}"><input name="reason" placeholder="Reason for cancelling this issue" required><button>Request cancellation</button></form>`:'';
+}
+function handleScan(raw,method='Barcode'){
+ const id=String(raw).trim().toUpperCase(),all=db.welders||[],w=all.find(w=>w.id===id)||all.find(w=>new RegExp('(^|[^A-Z0-9])'+w.id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^A-Z0-9])').test(id));
+ if(w){view='W:'+w.id;idMethod=method;msg=''}else msg=`⚠ Invalid barcode or welder not registered: ${raw}`;
+ render();scrollTo(0,0);
+}
+async function camScan(){
+ try{
+  if(!('BarcodeDetector' in window))throw 0;
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}),video=document.getElementById('cam');
+  video.style.display='block';video.srcObject=stream;await video.play();
+  const det=new BarcodeDetector({formats:['code_128','code_39','qr_code']});
+  const t=setInterval(async()=>{try{const c=await det.detect(video);if(c.length){clearInterval(t);stream.getTracks().forEach(s=>s.stop());handleScan(c[0].rawValue,'Barcode')}}catch(e){}},400);
+ }catch(e){msg='Camera scanning is not available here. Use a USB scanner or type the ID.';render()}
+}
+const SMAW='Electrode (SMAW)',EXPOSURE_H=4;
+const held=b=>(db.ovenLogs||[]).filter(l=>l.kind==='holding'&&l.stockKey===b.key&&l.temp>=OVEN.holding.min&&l.temp<=OVEN.holding.max).reduce((t,l)=>t+l.qty,0);
+const baked=b=>(db.ovenLogs||[]).some(l=>l.kind==='baking'&&l.stockKey===b.key&&l.temp>=OVEN.baking.min&&l.temp<=OVEN.baking.max);
+const issuable=b=>b.type!==SMAW?available(b):!baked(b)?0:Math.max(0,Math.min(available(b),held(b)-b.qty+available(b)));
+function stockPage(){
+ let v='<h2>Stock / Inventory</h2><ul>'+((db.batches||[]).map(b=>{
+  const a=available(b);
+  return `<li><strong>${esc(b.classification)} ${esc(b.diameter)} mm</strong>, batch ${esc(b.batch)}<br>Available ${amount(a,b.unit)} of ${amount(b.qty,b.unit)} received, expires ${esc(b.expiry)}${b.expiry<today()?'<br>⚠ Expired: issue blocked':''}${a<=b.min?'<br>⚠ Low stock':''}${b.type===SMAW?`<br>Baking ${baked(b)?'recorded':'⚠ not recorded'}, in holding ${amount(held(b),b.unit)}, issuable ${amount(issuable(b),b.unit)}`:''}</li>`;
+ }).join('')||'<li>No stock received yet.</li>')+'</ul>';
+ if(canIssue())v+=`<h3>Receive stock</h3><form id="receive"><select name="type" aria-label="Consumable type">${TYPES.map(t=>`<option>${t}</option>`).join('')}</select><input name="classification" list="products" placeholder="Product or classification" required><datalist id="products">${PRODUCTS.map(p=>`<option value="${p}">`).join('')}</datalist>${field('diameter','Diameter in mm')}${field('batch','Batch / lot number')}<label>Expiry date<input name="expiry" type="date" required></label><select name="unit"><option>kg</option><option>pcs</option></select>${field('qty','Quantity received')}${field('min','Low stock level')}<button>Receive</button></form>`;
+ return v;
+}
+function receive(form){
+ if(!canIssue())return;
+ const f=Object.fromEntries(new FormData(form));
+ for(const k in f)f[k]=f[k].trim();
+ f.diameter=f.diameter.replace(/\s*mm$/i,'');
+ f.batch=f.batch.toUpperCase();f.classification=f.classification.toUpperCase();
+ const qty=parseQty(f.qty,f.unit),min=parseQty(f.min,f.unit);
+ db.batches||=[];
+ if(!qty||min===null||!f.batch||!f.classification||!f.diameter||!f.expiry)msg='⚠ Not saved. Check every field.';
+ else if(db.batches.some(b=>b.batch===f.batch&&b.classification===f.classification&&b.diameter===f.diameter))msg='⚠ That batch is already in stock records.';
+ else{db.batches.push({...f,key:db.batches.length+1,qty,min});log(me.name,`Received ${amount(qty,f.unit)} ${f.classification} ${f.diameter} mm, batch ${f.batch}`);msg='Stock received.'}
+ render();scrollTo(0,0);
+}
+function transact(form){
+ if(!canIssue())return;
+ const f=Object.fromEntries(new FormData(form)),id=view.slice(2),at=new Date().toISOString();
+ db.issues||=[];db.returns||=[];
+ if(form.id==='issue'){
+  const w=db.welders.find(w=>w.id===id),b=(db.batches||[]).find(b=>String(b.key)===f.stock),qty=b&&parseQty(f.qty,b.unit);
+  for(const k in f)f[k]=f[k].trim();
+  if(!w?.active||!qty||b.expiry<today()||qty>issuable(b)||Object.values(f).some(x=>!x))msg='⚠ Not issued. Check every field. Quantity cannot exceed what is available. Low-hydrogen electrodes need a compliant baking and holding record first.';
+  else if(qualMsg(w,b))msg=qualMsg(w,b);
+  else{Object.assign(f,{classification:b.classification,diameter:b.diameter,batch:b.batch,unit:b.unit,stockKey:b.key});const no=db.issues.length+1;db.issues.push({...f,no,welder:id,qty,at,by:me.name,method:idMethod});log(me.name,`Issue #${no}: ${amount(qty,f.unit)} ${f.classification}, batch ${f.batch}, to ${id}`);msg=`Issue #${no} recorded.`}
+ }else{
+  const i=db.issues.find(i=>i.no===Number(form.dataset.issue)&&i.welder===id),qty=i&&parseQty(f.unused,i.unit);
+  const over=i&&(db.batches||[]).find(b=>b.key===i.stockKey)?.type===SMAW&&(Date.now()-new Date(i.at))/36e5>EXPOSURE_H&&f.fate==='Back to stock'&&qty>0;
+  if(!i||qty===null||qty>i.qty||cancelled(i)||db.returns.some(r=>r.issue===i.no))msg='⚠ Not returned. Quantity must be between 0 and the issued amount.';
+  else if(over)msg=`⚠ Not returned to stock. These electrodes were out more than ${EXPOSURE_H} h. Choose Rebake or scrap.`;
+  else{db.returns.push({issue:i.no,qty,restock:f.fate==='Back to stock',method:idMethod,at,by:me.name});log(me.name,`Return on #${i.no}: ${amount(qty,i.unit)} from ${id}`);msg=`Return on #${i.no} recorded.`}
+ }
+ render();scrollTo(0,0);
+}
+const canCheck=()=>['Admin','Welding Engineer','Supervisor'].includes(me.role);
+function ovenPage(){
+ const kind=view==='Electrode Baking'?'baking':'holding',T=kind==='baking'?'Baking':'Holding';
+ const logs=(db.ovenLogs||[]).filter(l=>l.kind===kind&&l.date===date),checks=db.ovenChecks||[];
+ let v=`<h2>${T} Oven Log Sheet</h2><label>Date<input id="date" type="date" value="${date}"></label>`;
+ if(canIssue()&&date===today())v+=`<h3>New entry</h3><form id="oven"><input name="oven" placeholder="Oven no." required><input name="location" placeholder="Location" required><select name="shift" aria-label="Shift"><option value="DS">Day shift</option><option value="NS">Night shift</option></select><select name="stock" required><option value="">Choose electrode batch</option>${(db.batches||[]).map(b=>`<option value="${b.key}">${esc(b.classification)} ${esc(b.diameter)} mm, ${esc(b.batch)}</option>`).join('')}</select><input name="brand" placeholder="Brand" required><label>Loading time<input name="load" type="time" required></label><input name="temp" type="number" step="any" inputmode="decimal" placeholder="${T} temperature °C (set ${OVEN[kind].set}, accept ${OVEN[kind].min}-${OVEN[kind].max})" required><label>${T} start time<input name="start" type="time" required></label><label>${T} end time<input name="end" type="time" required></label><input name="qty" type="number" step="any" inputmode="decimal" placeholder="Qty (unit of the batch)" required><button>Save ${kind} entry</button></form><p>Entered by is taken from your login. Entries are for today only.</p>`;
+ else if(canIssue())v+='<p>New entries can only be made for today. Past dates are view-only.</p>';
+ const head=['No','Oven','Location','Shift','AWS class','Brand','Size mm','Batch','Loading',`${T} °C`,'Start','End','Qty','Entered by','Checked by'];
+ const rows=logs.map(l=>{
+  const c=checks.find(c=>c.log===l.no);
+  const last=c?`${esc(c.by)}<br>${new Date(c.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`:canCheck()&&l.by!==me.name?`<button data-check="${l.no}">Check</button>`:'Pending';
+  return '<tr>'+[l.no,l.oven,l.location,l.shift,l.cls,l.brand,l.size,l.batch,l.load,l.temp+(l.temp<OVEN[kind].min||l.temp>OVEN[kind].max?' ⚠ out of range':''),l.start,l.end,amount(l.qty,l.unit),l.by].map(x=>`<td>${esc(x)}</td>`).join('')+`<td>${last}</td></tr>`;
+ }).join('');
+ return v+`<h3>${logs.length} entries on ${date}</h3>`+(logs.length?`<div class="sheet"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows}</table></div>`:'<p>No entries.</p>');
+}
+function ovenSave(form){
+ if(!canIssue())return;
+ const f=Object.fromEntries(new FormData(form));for(const k in f)f[k]=f[k].trim();
+ const kind=view==='Electrode Baking'?'baking':'holding',b=(db.batches||[]).find(b=>String(b.key)===f.stock),qty=b&&parseQty(f.qty,b.unit),temp=Number(f.temp);
+ db.ovenLogs||=[];
+ if(!b||!qty||!(temp>0)||!f.oven||!f.location||!f.brand||!f.load||!f.start||!f.end||f.start===f.end)msg='⚠ Not saved. Fill every field with valid values.';
+ else{
+  const no=db.ovenLogs.length+1,bad=temp<OVEN[kind].min||temp>OVEN[kind].max;
+  db.ovenLogs.push({no,kind,oven:f.oven.toUpperCase(),location:f.location,shift:f.shift,date:today(),cls:b.classification,brand:f.brand,size:b.diameter,batch:b.batch,stockKey:b.key,unit:b.unit,qty,load:f.load,temp,start:f.start,end:f.end,by:me.name,at:new Date().toISOString()});
+  log(me.name,`${kind} log #${no}: oven ${f.oven.toUpperCase()}, ${b.classification} ${b.diameter} mm, batch ${b.batch}, ${temp} °C${bad?' (OUT OF RANGE)':''}, ${f.start}-${f.end}`);
+  msg=bad?`⚠ Entry #${no} saved but ${temp} °C is outside ${OVEN[kind].min}-${OVEN[kind].max} °C. Inform the Welding Engineer.`:`Entry #${no} saved.`;
+ }
+ render();scrollTo(0,0);
+}
+function dailyPage(){
+ const day=at=>new Date(at).toLocaleDateString('en-CA'),time=at=>new Date(at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+ const rows=(db.issues||[]).filter(i=>!cancelled(i)).map(i=>({i,r:rets().find(r=>r.issue===i.no)})).filter(x=>day(x.i.at)===date||(x.r&&day(x.r.at)===date));
+ const totals={};
+ for(const {i,r} of rows){
+  const k=`${i.classification} ${i.diameter} mm|${i.unit}`;totals[k]||={issued:0,returned:0};
+  if(day(i.at)===date)totals[k].issued+=i.qty;
+  if(r&&day(r.at)===date)totals[k].returned+=r.qty;
+ }
+ const groups={};
+ for(const x of rows)(groups[[x.i.welder,x.i.classification,x.i.diameter,x.i.batch,x.i.unit].join('|')]||=[]).push(x);
+ const head=['Welder','Issued','Returned','Consumed','Classification','Size mm','Lot','Type','No','Vessel','Project','Main code','Sub code','Shift','Yard/Cont','Issue time','Return date and time'];
+ const body=Object.values(groups).map(g=>{
+  const i=g[0].i,all=f=>[...new Set(g.map(f).filter(Boolean))].join(', ')||'-',done=g.filter(x=>x.r),open=g.length-done.length;
+  const issued=g.reduce((t,x)=>t+x.i.qty,0),back=done.reduce((t,x)=>t+x.r.qty,0);
+  return `<tr><td><button data-view="W:${esc(i.welder)}">${esc(i.welder)}</button></td>`+[amount(issued,i.unit),amount(back,i.unit)+(open?`, ${open} open`:''),open?'-':amount(issued-back,i.unit),i.classification,i.diameter,i.batch,all(x=>(db.batches||[]).find(b=>b.key===x.i.stockKey)?.type),all(x=>x.i.no),all(x=>x.i.vessel),all(x=>x.i.project),all(x=>x.i.main),all(x=>x.i.sub),all(x=>x.i.shift),all(x=>x.i.yard),all(x=>day(x.i.at)+' '+time(x.i.at)),all(x=>x.r&&day(x.r.at)+' '+time(x.r.at))].map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>';
+ }).join('');
+ return `<h2>Daily Summary</h2>${EXPORT_BAR}<input id="date" type="date" aria-label="Date" value="${date}"><p>${rows.length} issues, ${rows.filter(x=>!x.r).length} not yet returned</p><ul>${Object.entries(totals).map(([k,t])=>{const [name,u]=k.split('|');return `<li><strong>${esc(name)}</strong><br>Issued ${amount(t.issued,u)}, returned ${amount(t.returned,u)}</li>`}).join('')}</ul>`+(rows.length?`<div class="sheet"><table><tr>${head.map(c=>`<th>${c}</th>`).join('')}</tr>${body}</table></div>`:'<p>No issues or returns on this date.</p>');
+}
+function pairs(rows){
+ const list=[...new Set(rows.map(r=>r.i))].sort((a,b)=>b.no-a.no);
+ return `<h3>Issue and return (${list.length})</h3><ul>${list.map(i=>{
+  const r=rets().find(r=>r.issue===i.no);
+  return `<li><strong>#${i.no} ${esc(i.welder)}</strong>, ${esc(i.classification)} ${esc(i.diameter)} mm, batch ${esc(i.batch)}, project ${esc(i.project)}<div class="half"><div><strong>Issued</strong><br>${amount(i.qty,i.unit)}<br>${new Date(i.at).toLocaleString()}<br>by ${esc(i.by)}</div><div><strong>Returned</strong><br>`+(r?`${amount(r.qty,i.unit)}<br>${new Date(r.at).toLocaleString()}<br>by ${esc(r.by)}`:'Open')+'</div></div></li>';
+ }).join('')||'<li>No records.</li>'}</ul>`;
+}
+function registerPage(){
+ const day=at=>new Date(at).toLocaleDateString('en-CA'),d=new Date(date+'T12:00');
+ d.setDate(d.getDate()-d.getDay());const from=day(d);d.setDate(d.getDate()+6);const to=day(d);
+ const inRange=at=>{const x=day(at);return period==='day'?x===date:period==='week'?x>=from&&x<=to:x.startsWith(date.slice(0,period==='month'?7:4))};
+ const issues=(db.issues||[]).filter(i=>!cancelled(i)),rows=[...issues.map(i=>({i,kind:'Issue',at:i.at,qty:i.qty,by:i.by})),...rets().map(r=>({i:issues.find(i=>i.no===r.issue),kind:'Return',at:r.at,qty:r.qty,by:r.by}))].filter(r=>inRange(r.at)).sort((a,b)=>b.at.localeCompare(a.at));
+ const totals=key=>{
+  const map={};
+  for(const r of rows){const k=key(r.i)+'|'+r.i.unit;map[k]||={name:key(r.i),unit:r.i.unit,Issue:0,Return:0};map[k][r.kind]+=r.qty}
+  return Object.values(map).map(t=>`<li><strong>${esc(t.name)}</strong><br>Issued ${amount(t.Issue,t.unit)}, returned ${amount(t.Return,t.unit)}, net ${amount(t.Issue-t.Return,t.unit)}</li>`).join('')||'<li>No records.</li>';
+ };
+ const type=i=>(db.batches||[]).find(b=>b.key===i.stockKey)?.type||'To be confirmed';
+ return `<h2>Issue / Return Register</h2>${EXPORT_BAR}<select id="period" aria-label="Period">${['day','week','month','year'].map(p=>`<option value="${p}"${p===period?' selected':''}>By ${p}</option>`).join('')}</select><input id="date" type="date" aria-label="Date" value="${date}">${period==='week'?`<p>${from} to ${to}</p>`:''}<h3>Totals by type</h3><ul>${totals(type)}</ul><h3>Totals by welder</h3><ul>${totals(i=>i.welder)}</ul>${pairs(rows)}`;
+}
+document.addEventListener('change',e=>{
+ if(e.target.id==='period')period=e.target.value;
+ else if(e.target.id==='date'&&e.target.value)date=e.target.value;
+ else if(e.target.id==='photo'){setPhoto(e.target.files[0]);return}
+ else if(e.target.id==='restore'){restoreFile(e.target.files[0]);return}
+ else return;
+ render();
+});
+function render(){
+ let v=`<p role="status">${esc(msg)}</p>`+(canSave?'':'<p>This browser is not saving data. Records will be lost on close.</p>');
+ if(!db.users.length)v+=`<h2>Create the admin account</h2><form id="setup">${field('name','Username')}${field('pin','PIN, 6 or more','password')}<button>Create account</button></form>`;
+ else if(!me)v+=`<h2>Sign in</h2><form id="login">${field('name','Username')}${field('pin','PIN','password')}<button>Sign in</button></form>`;
+ else{
+  v+=`<p>${esc(me.name)}, ${me.role}</p>`;
+  if(view==='home'){
+   const items=[...MENU,...(me.role==='Admin'?['Users','Backup']:[]),...(me.role!=='Storekeeper'?['Audit Trail']:[])];
+   v+=`<h2>Home</h2><div class="menu">${items.map(t=>`<button data-view="${t}">${t}</button>`).join('')}</div><button id="out">Sign out</button>`;
+  }else v+=`<button data-view="home">← Home</button>`;
+  if(view.startsWith('W:'))v+=welderPage(view.slice(2));
+  if(view==='Stock / Inventory')v+=stockPage();
+  if(view==='Electrode Baking'||view==='Electrode Holding')v+=ovenPage();
+  if(view==='Daily Summary')v+=dailyPage();
+  if(view==='Project Reports')v+=projectPage();
+  if(view==='Backup'&&me.role==='Admin')v+=backupPage();
+  if(view==='Issue / Return Register')v+=registerPage();
+  if(view==='Welder ID Search'){
+   v+=`<h2>${view}</h2><input id="q" placeholder="Welder ID or name" aria-label="Welder ID or name" autocomplete="off"><button id="camBtn">Scan with camera</button><video id="cam" playsinline muted style="display:none;width:100%"></video><ul id="res">${results('')}</ul>`;
+   if(canAdd())v+=`<h2>Add welder</h2><form id="welder">${field('wid','Welder ID')}${field('wname','Full name')}${field('project','Project')}<button>Add welder</button></form>`;
+  }
+  else if(MENU.includes(view)&&!['Daily Summary','Electrode Baking','Electrode Holding','Stock / Inventory','Issue / Return Register','Project Reports'].includes(view))v+=`<h2>${view}</h2><p>This screen isn’t built yet.</p>`;
+  if(view==='Users'&&me.role==='Admin')v+=`<h2>Add user</h2><form id="add">${field('name','Username')}${field('pin','PIN, 6 or more','password')}<select name="role">${ROLES.map(r=>`<option>${r}</option>`).join('')}</select><button>Add user</button></form>`;
+  if(view==='Audit Trail'&&me.role!=='Storekeeper')v+=`<h2>Audit trail</h2>${EXPORT_BAR}<p>Hash chain: ${intact()?'intact':'broken'}</p><ul>${db.log.slice(-50).reverse().map(r=>`<li>${esc(r.what)}<br>${esc(r.who)}, ${new Date(r.at).toLocaleString()}</li>`).join('')}</ul>`;
+ }
+ document.getElementById('app').innerHTML=v;
+ if(view.startsWith('W:')&&window.JsBarcode&&document.getElementById('bc'))try{JsBarcode('#bc',view.slice(2),{format:'CODE128',height:50,displayValue:true})}catch(e){}
+ if(view.startsWith('W:')&&window.QRCode&&document.getElementById('qr'))try{document.getElementById('qr').innerHTML='';new QRCode(document.getElementById('qr'),{text:view.slice(2),width:96,height:96})}catch(e){}
+}
+document.addEventListener('submit',e=>{
+ e.preventDefault();
+ if(e.target.id==='oven')return ovenSave(e.target);
+ if(e.target.id==='cardcfg')return saveCfg(e.target);
+ if(e.target.id==='wqual')return saveQual(e.target);
+ if(e.target.id==='welder')return addWelder(e.target);
+ if(e.target.id==='receive')return receive(e.target);
+
+ if(e.target.dataset.rcorr){
+  const no=Number(e.target.dataset.rcorr),f=Object.fromEntries(new FormData(e.target)),i=(db.issues||[]).find(i=>i.no===no),q=i&&parseQty(f.qty,i.unit),reason=f.reason.trim();
+  db.rcorr||=[];
+  if(canIssue()&&i&&q!==null&&q<=i.qty&&reason&&!db.rcorr.some(c=>c.issue===no)){db.rcorr.push({issue:no,qty:q,reason,by:me.name,at:new Date().toISOString()});log(me.name,`Return correction requested for issue #${no}: ${amount(q,i.unit)}, ${reason}`);msg=`Correction for #${no} sent for approval.`}
+  else msg='⚠ Correction not requested. Quantity must be 0 to the issued amount.';
+  render();return;
+ }
+ if(e.target.dataset.cancel){
+  const no=Number(e.target.dataset.cancel),reason=new FormData(e.target).get('reason').trim();
+  db.cancels||=[];
+  if(canIssue()&&reason&&!db.cancels.some(c=>c.issue===no)){db.cancels.push({issue:no,reason,by:me.name,at:new Date().toISOString()});log(me.name,`Cancellation requested for issue #${no}: ${reason}`);msg=`Cancellation of #${no} sent for approval.`}
+  else msg='⚠ Cancellation not requested.';
+  render();return;
+ }
+ if(e.target.id==='issue'||e.target.dataset.issue)return transact(e.target);
+ const f=Object.fromEntries(new FormData(e.target)),name=f.name.trim().toLowerCase(),id=e.target.id;
+ msg='';
+ if(id==='login'){
+  const u=db.users.find(u=>u.name===name&&u.pin===h(name+f.pin));
+  if(u){me=u;log(name,'Signed in')}else{msg='Wrong username or PIN.';log(name,'Sign-in failed')}
+ }else if(f.pin.length<6||!name)msg='Use a username and a PIN of 6 or more.';
+ else if(db.users.some(u=>u.name===name))msg='That username already exists.';
+ else{
+  const u={name,pin:h(name+f.pin),role:id==='setup'?'Admin':f.role};
+  db.users.push(u);log(me?.name||name,`Created user ${name} (${u.role})`);msg='Account created.';
+ }
+ render();
+});
+document.addEventListener('click',e=>{
+ if(e.target.dataset.view){view=['Electrode Issue','Electrode Return'].includes(e.target.dataset.view)?'Welder ID Search':e.target.dataset.view;if(['Daily Summary','Electrode Baking','Electrode Holding'].includes(view))date=today();if(view.startsWith('W:'))idMethod='Manual';msg='';render();scrollTo(0,0)}
+ else if(e.target.dataset.toggle&&canAdd()){
+  const w=db.welders.find(w=>w.id===e.target.dataset.toggle);
+  w.active=!w.active;log(me.name,`${w.active?'Activated':'Deactivated'} welder ${w.id}`);
+  document.getElementById('res').innerHTML=results(document.getElementById('q').value);
+ }
+ else if(e.target.dataset.check&&canCheck()){
+  const l=(db.ovenLogs||[]).find(l=>l.no===Number(e.target.dataset.check));
+  db.ovenChecks||=[];
+  if(l&&l.by!==me.name&&!db.ovenChecks.some(c=>c.log===l.no)){db.ovenChecks.push({log:l.no,by:me.name,at:new Date().toISOString()});log(me.name,`Checked ${l.kind} log #${l.no}`);msg=`Entry #${l.no} checked.`}
+  else msg='⚠ You cannot check your own entry.';
+  render();
+ }
+ else if(e.target.dataset.rapprove&&canCheck()){
+  const no=Number(e.target.dataset.rapprove),c=(db.rcorr||[]).find(c=>c.issue===no);
+  db.rapprovals||=[];
+  if(c&&c.by!==me.name&&!db.rapprovals.some(a=>a.issue===no)){db.rapprovals.push({issue:no,by:me.name,at:new Date().toISOString()});log(me.name,`Approved return correction for issue #${no}`);msg=`Return on #${no} corrected.`}
+  else msg='⚠ You cannot approve your own request.';
+  render();
+ }
+ else if(e.target.dataset.export)exportXlsx();
+ else if(e.target.dataset.backup)backupNow();
+ else if(e.target.id==='camBtn')camScan();
+ else if(e.target.dataset.approve&&canCheck()){
+  const no=Number(e.target.dataset.approve),c=(db.cancels||[]).find(c=>c.issue===no);
+  db.approvals||=[];
+  if(c&&c.by!==me.name&&!db.approvals.some(a=>a.issue===no)){db.approvals.push({issue:no,by:me.name,at:new Date().toISOString()});log(me.name,`Approved cancellation of issue #${no}`);msg=`Issue #${no} cancelled. Stock restored.`}
+  else msg='⚠ You cannot approve your own request.';
+  render();
+ }
+ else if(e.target.id==='out'){log(me.name,'Signed out');me=null;view='home';msg='';render()}
+});
+render();
+</script></body></html>
