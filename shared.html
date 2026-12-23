@@ -1,0 +1,1131 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Welding Consumable Control, shared</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef1f3;--fg:#17232b;--card:#fff;--line:#b9c4cc;--accent:#0b5c73;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#11191e;--fg:#e5ecf0;--card:#1a252c;--line:#3b4b55;--accent:#5cc0d8;--on:#11191e}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+header{border-bottom:6px solid var(--accent);padding:14px 16px;font-weight:700}
+main{max-width:560px;margin:auto;padding:16px}
+input,select,button,textarea{box-sizing:border-box;width:100%;font:inherit;padding:12px;margin:5px 0;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+button{background:var(--accent);color:var(--on);border:0;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.12)}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+li{border-bottom:1px solid var(--line);padding:8px 0;font-size:14px;overflow-wrap:anywhere}ul{list-style:none;padding:0}
+.menu,.dash{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.menu button{min-height:72px;margin:0}
+.dc{background:var(--card);color:var(--fg);border:1px solid var(--line);text-align:left;min-height:78px;margin:0}.dc b{display:block;font-size:26px}.dc.bad{border:2px solid #c0392b}
+table{border-collapse:collapse;font-size:13px;white-space:nowrap}th,td{border:1px solid var(--line);padding:6px 8px}th{background:var(--accent);color:var(--on)}.sheet{overflow-x:auto}td button{padding:6px 10px;margin:0}
+.half{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.half>div{border:1px solid var(--line);border-radius:6px;padding:8px}
+.wcard{container-type:inline-size;background:#f4f7fb;color:#111;border-radius:10px;overflow:hidden;border:1px solid #1d3f6e;margin:0 0 8px;max-width:900px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wc-head{display:flex;align-items:center;justify-content:space-between;gap:2cqw;padding:2cqw 2.6cqw;background:linear-gradient(100deg,#0f2747,#1d4272);border-bottom:.9cqw solid #d4a62a;color:#fff}
+.wc-co{font-weight:700;font-size:2.4cqw;letter-spacing:.05em;line-height:1.2;max-width:45%}.wc-title{text-align:right}.wc-title b{display:block;font-size:3.6cqw;letter-spacing:.04em;line-height:1.1}.wc-title span{display:block;color:#e3b93c;font-size:1.7cqw;font-weight:700;letter-spacing:.04em}
+.wc-body{display:flex;gap:2.4cqw;padding:2.4cqw}.wc-left{flex:0 0 41%;min-width:0}.wc-right{flex:1;min-width:0}
+.wc-top{display:flex;gap:1.8cqw;align-items:flex-start}
+.wc-photo{flex:0 0 15cqw;border:.4cqw solid #1d3f6e;border-radius:1cqw;overflow:hidden;background:#fff;text-align:center}
+.wc-photo img{display:block;width:100%;height:19cqw;object-fit:cover}.wc-photo em{display:block;padding:7cqw 0;font-size:1.5cqw;color:#666;font-style:normal}
+.wc-photo span{display:block;background:#1d3f6e;color:#fff;font-weight:700;font-size:1.6cqw;padding:.5cqw}
+.wc-fields{flex:1;min-width:0}.wc-top+.wc-fields{margin-top:1.2cqw}
+.wc-f{border-bottom:.2cqw solid #b8c3d4;padding:.5cqw 0}.wc-f small{display:block;color:#1d3f6e;font-weight:600;font-size:1.5cqw}.wc-f b{display:block;font-size:2.2cqw;overflow-wrap:anywhere;line-height:1.25}
+.wc-sig{height:5cqw;max-width:100%}
+.wc-t{width:100%;border-collapse:collapse;font-size:1.6cqw;text-align:center;white-space:normal}.wc-t th{background:#1d3f6e;color:#fff;padding:1cqw .6cqw;border:.2cqw solid #fff}.wc-t td{background:#fff;color:#111;padding:1.4cqw .6cqw;border:.2cqw solid #1d3f6e;overflow-wrap:anywhere}.wc-t .l{text-align:left;font-weight:600}
+.wc-foot{margin-top:1.4cqw;background:#1d3f6e;color:#fff;border-radius:.8cqw;padding:1.2cqw 1.6cqw;font-size:1.7cqw;line-height:1.5}.wc-foot small{display:block;color:#cfd8e6;font-size:1.4cqw}
+.dd{margin:10px 0}input[type=file]{max-width:480px}
+@media print{header,button,select,input,label,textarea,summary{display:none!important}body{background:#fff;color:#000}main{max-width:none!important;overflow:visible}.sheet{overflow:visible}table{font-size:10px}}
+details{margin:10px 0}summary{background:var(--accent);color:var(--on);padding:12px;border-radius:6px;font-weight:600;cursor:pointer;list-style:none}
+@media(min-width:640px){main{max-width:860px}.menu{grid-template-columns:repeat(3,1fr)}.dash{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:960px){main{max-width:1120px}.menu{grid-template-columns:repeat(4,1fr)}form[data-act=issue],form[data-act=receive]{display:grid;grid-template-columns:repeat(2,1fr);column-gap:14px}form button{grid-column:1/-1}}
+</style></head><body><header>Welding Consumable Control, shared</header><main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const SQL=`-- Welding Consumable Control, shared database, stage 1.
+-- Run once in Supabase: SQL Editor, New query, paste all, Run.
+create extension if not exists pgcrypto with schema extensions;
+
+create table if not exists public.profiles(
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text, display_name text,
+  role text not null default 'Pending' check (role in ('Pending','Admin','Welding Engineer','Storekeeper','Supervisor','Auditor')),
+  active boolean not null default true,
+  created_at timestamptz not null default now());
+
+create table if not exists public.welders(
+  id text primary key, name text not null, project text not null,
+  active boolean not null default true,
+  process text, code text, qualified date, valid_until date,
+  created_at timestamptz not null default now());
+
+create table if not exists public.batches(
+  id bigint generated always as identity primary key,
+  type text not null, classification text not null, size text not null, batch text not null,
+  unit text not null check (unit in ('kg','pcs')),
+  qty bigint not null check (qty > 0), min_qty bigint not null default 0,
+  expiry date not null, cert_no text, cls_no text,
+  status text not null default 'Quarantine' check (status in ('Quarantine','Accepted','Rejected')),
+  reviewed_by uuid, reviewed_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (batch, classification, size));
+
+create table if not exists public.issues(
+  id bigint generated always as identity primary key,
+  request_key uuid unique,
+  welder_id text not null references public.welders(id),
+  batch_id bigint not null references public.batches(id),
+  project text not null, block text not null, location text not null,
+  joint text not null, wps text not null,
+  vessel text, main_code text, sub_code text, shift text, yard text,
+  filler text not null,
+  qty bigint not null check (qty > 0),
+  method text not null default 'Manual',
+  issued_by uuid not null, issued_at timestamptz not null default now());
+
+create table if not exists public.returns(
+  id bigint generated always as identity primary key,
+  issue_id bigint not null unique references public.issues(id),
+  qty bigint not null check (qty >= 0), restock boolean not null,
+  method text not null default 'Manual',
+  returned_by uuid not null, returned_at timestamptz not null default now());
+
+create table if not exists public.audit_log(
+  id bigint generated by default as identity primary key,
+  at timestamptz not null default now(),
+  user_id uuid, action text not null, details text not null,
+  prev_hash text not null, hash text not null);
+
+-- History can never be changed or deleted.
+create or replace function public.block_changes() returns trigger
+language plpgsql as $$
+begin
+  raise exception '% is append-only', tg_table_name;
+end $$;
+
+drop trigger if exists issues_locked on public.issues;
+create trigger issues_locked before update or delete on public.issues
+  for each row execute function public.block_changes();
+drop trigger if exists returns_locked on public.returns;
+create trigger returns_locked before update or delete on public.returns
+  for each row execute function public.block_changes();
+drop trigger if exists audit_locked on public.audit_log;
+create trigger audit_locked before update or delete on public.audit_log
+  for each row execute function public.block_changes();
+
+-- Audit trail with a hash chain.
+create or replace function public.log_action(p_action text, p_details text) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare v_prev text; v_id bigint; v_at timestamptz := now();
+begin
+  perform pg_advisory_xact_lock(777001);
+  select hash into v_prev from public.audit_log order by id desc limit 1;
+  v_prev := coalesce(v_prev, '');
+  v_id := nextval(pg_get_serial_sequence('public.audit_log', 'id'));
+  insert into public.audit_log(id, at, user_id, action, details, prev_hash, hash)
+  values (v_id, v_at, auth.uid(), p_action, p_details, v_prev,
+    encode(digest(concat_ws('|', v_id, coalesce(auth.uid()::text, ''), p_action, p_details,
+      extract(epoch from v_at)::text, v_prev), 'sha256'), 'hex'));
+end $$;
+
+create or replace function public.verify_audit() returns boolean
+language plpgsql security definer set search_path = public, extensions as $$
+declare r record; v_prev text := '';
+begin
+  for r in select * from public.audit_log order by id loop
+    if r.prev_hash <> v_prev or r.hash <> encode(digest(concat_ws('|', r.id,
+        coalesce(r.user_id::text, ''), r.action, r.details,
+        extract(epoch from r.at)::text, r.prev_hash), 'sha256'), 'hex') then
+      return false;
+    end if;
+    v_prev := r.hash;
+  end loop;
+  return true;
+end $$;
+
+-- Roles.
+create or replace function public.my_role() returns text
+language sql stable security definer set search_path = public as $$
+  select role from public.profiles where id = auth.uid() and active
+$$;
+
+create or replace function public.need_role(p_roles text[]) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(public.my_role(), '') <> all (p_roles) then
+    raise exception 'Your role cannot do this.';
+  end if;
+end $$;
+
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles(id, email, display_name, role)
+  values (new.id, new.email,
+    coalesce(new.raw_user_meta_data->>'name', split_part(new.email, '@', 1)),
+    case when exists (select 1 from public.profiles) then 'Pending' else 'Admin' end);
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Read access: every approved user reads, nobody writes directly.
+alter table public.profiles enable row level security;
+alter table public.welders enable row level security;
+alter table public.batches enable row level security;
+alter table public.issues enable row level security;
+alter table public.returns enable row level security;
+alter table public.audit_log enable row level security;
+
+drop policy if exists read_profiles on public.profiles;
+create policy read_profiles on public.profiles for select to authenticated
+  using (id = auth.uid() or coalesce(public.my_role(), 'Pending') <> 'Pending');
+drop policy if exists read_welders on public.welders;
+create policy read_welders on public.welders for select to authenticated
+  using (coalesce(public.my_role(), 'Pending') <> 'Pending');
+drop policy if exists read_batches on public.batches;
+create policy read_batches on public.batches for select to authenticated
+  using (coalesce(public.my_role(), 'Pending') <> 'Pending');
+drop policy if exists read_issues on public.issues;
+create policy read_issues on public.issues for select to authenticated
+  using (coalesce(public.my_role(), 'Pending') <> 'Pending');
+drop policy if exists read_returns on public.returns;
+create policy read_returns on public.returns for select to authenticated
+  using (coalesce(public.my_role(), 'Pending') <> 'Pending');
+drop policy if exists read_audit on public.audit_log;
+create policy read_audit on public.audit_log for select to authenticated
+  using (coalesce(public.my_role(), 'Pending') in ('Admin','Welding Engineer','Supervisor','Auditor'));
+
+revoke all on all tables in schema public from anon;
+
+-- Views used by the app.
+create or replace view public.batch_stock with (security_invoker = true) as
+select b.*,
+  b.qty - coalesce(i.issued, 0) + coalesce(r.back, 0) as available
+from public.batches b
+left join (select batch_id, sum(qty) as issued from public.issues group by batch_id) i
+  on i.batch_id = b.id
+left join (select i2.batch_id, sum(r2.qty) as back
+           from public.returns r2 join public.issues i2 on i2.id = r2.issue_id
+           where r2.restock group by i2.batch_id) r
+  on r.batch_id = b.id;
+
+create or replace view public.issue_history with (security_invoker = true) as
+select i.id, i.welder_id, w.name as welder_name, i.project, i.block, i.location,
+  i.joint, i.wps, i.vessel, i.main_code, i.sub_code, i.shift, i.yard, i.filler,
+  i.qty, i.method, i.issued_at, p.display_name as issued_by_name,
+  b.type, b.classification, b.size, b.batch, b.unit,
+  r.qty as returned_qty, r.restock, r.returned_at
+from public.issues i
+join public.welders w on w.id = i.welder_id
+join public.batches b on b.id = i.batch_id
+left join public.returns r on r.issue_id = i.id
+left join public.profiles p on p.id = i.issued_by;
+
+-- Actions. Every change goes through these, with role and stock checks.
+create or replace function public.admin_set_role(p_user uuid, p_role text, p_active boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.need_role(array['Admin']);
+  if p_user = auth.uid() then raise exception 'You cannot change your own role.'; end if;
+  update public.profiles set role = p_role, active = p_active where id = p_user;
+  perform public.log_action('ROLE_SET', p_user::text || ' -> ' || p_role || ', active ' || p_active::text);
+end $$;
+
+create or replace function public.add_welder(p_id text, p_name text, p_project text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_id text := upper(trim(coalesce(p_id, '')));
+begin
+  perform public.need_role(array['Admin','Welding Engineer']);
+  if v_id = '' or trim(coalesce(p_name, '')) = '' or trim(coalesce(p_project, '')) = '' then
+    raise exception 'Fill in the welder ID, name and project.';
+  end if;
+  if exists (select 1 from public.welders where id = v_id) then
+    raise exception 'Welder ID % is already registered.', v_id;
+  end if;
+  insert into public.welders(id, name, project) values (v_id, trim(p_name), upper(trim(p_project)));
+  perform public.log_action('WELDER_ADDED', v_id);
+end $$;
+
+create or replace function public.save_welder(p_id text, p_active boolean, p_process text, p_code text,
+  p_qualified date, p_valid date) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.need_role(array['Admin','Welding Engineer']);
+  update public.welders set active = p_active, process = nullif(trim(p_process), ''),
+    code = nullif(trim(p_code), ''), qualified = p_qualified, valid_until = p_valid
+  where id = p_id;
+  if not found then raise exception 'Welder not found.'; end if;
+  perform public.log_action('WELDER_UPDATED', p_id || ', active ' || p_active::text);
+end $$;
+
+create or replace function public.receive_batch(p_type text, p_class text, p_size text, p_batch text,
+  p_unit text, p_qty bigint, p_min bigint, p_expiry date, p_cert text, p_cls text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare v_id bigint;
+begin
+  perform public.need_role(array['Admin','Storekeeper']);
+  if p_qty is null or p_qty <= 0 or coalesce(trim(p_batch), '') = '' or coalesce(trim(p_class), '') = ''
+     or coalesce(trim(p_size), '') = '' or p_expiry is null then
+    raise exception 'Fill in classification, size, batch, expiry and a quantity above zero.';
+  end if;
+  insert into public.batches(type, classification, size, batch, unit, qty, min_qty, expiry, cert_no, cls_no)
+  values (p_type, upper(trim(p_class)), trim(p_size), upper(trim(p_batch)), p_unit, p_qty,
+    coalesce(p_min, 0), p_expiry, nullif(trim(p_cert), ''), nullif(trim(p_cls), ''))
+  returning id into v_id;
+  perform public.log_action('BATCH_RECEIVED', 'batch ' || upper(trim(p_batch)) || ', qty ' || p_qty::text);
+  return v_id;
+exception when unique_violation then
+  raise exception 'That batch is already in stock.';
+end $$;
+
+create or replace function public.review_batch(p_id bigint, p_accept boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.need_role(array['Admin','Welding Engineer']);
+  update public.batches set status = case when p_accept then 'Accepted' else 'Rejected' end,
+    reviewed_by = auth.uid(), reviewed_at = now()
+  where id = p_id and status = 'Quarantine';
+  if not found then raise exception 'Batch is not waiting for acceptance.'; end if;
+  perform public.log_action(case when p_accept then 'BATCH_ACCEPTED' else 'BATCH_REJECTED' end, p_id::text);
+end $$;
+
+create or replace function public.issue_electrode(p_key uuid, p_welder text, p_batch bigint,
+  p_project text, p_block text, p_location text, p_joint text, p_wps text,
+  p_vessel text, p_main text, p_sub text, p_shift text, p_yard text,
+  p_filler text, p_qty bigint, p_method text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare b public.batches; w public.welders; v_id bigint; v_avail bigint; v_need text;
+begin
+  perform public.need_role(array['Admin','Storekeeper']);
+  select id into v_id from public.issues where request_key = p_key;
+  if found then return v_id; end if;
+  if p_qty is null or p_qty <= 0 then raise exception 'Enter a quantity above zero.'; end if;
+  if coalesce(trim(p_project), '') = '' or coalesce(trim(p_block), '') = '' or coalesce(trim(p_location), '') = ''
+     or coalesce(trim(p_joint), '') = '' or coalesce(trim(p_wps), '') = '' or coalesce(trim(p_filler), '') = '' then
+    raise exception 'Fill in project, block, location, joint, WPS and filler classification.';
+  end if;
+  select * into w from public.welders where id = p_welder;
+  if not found or not w.active then raise exception 'Welder is not registered or is inactive.'; end if;
+  if w.valid_until is not null and w.valid_until < current_date then
+    raise exception 'Qualification of % expired on %.', w.id, w.valid_until;
+  end if;
+  select * into b from public.batches where id = p_batch for update;
+  if not found then raise exception 'Batch not found.'; end if;
+  if b.status <> 'Accepted' then raise exception 'Batch is %, not accepted.', lower(b.status); end if;
+  if b.expiry < current_date then raise exception 'Batch expired on %.', b.expiry; end if;
+  v_need := case b.type when 'Electrode (SMAW)' then 'SMAW' when 'FCAW wire' then 'FCAW'
+    when 'Metal-cored wire' then 'FCAW' when 'SAW wire' then 'SAW' when 'SAW flux' then 'SAW' else null end;
+  if v_need is not null and coalesce(w.process, '') <> '' and position(v_need in upper(w.process)) = 0 then
+    raise exception '% is qualified for %, not %.', w.id, w.process, v_need;
+  end if;
+  select b.qty - coalesce((select sum(qty) from public.issues where batch_id = b.id), 0)
+    + coalesce((select sum(r.qty) from public.returns r join public.issues i on i.id = r.issue_id
+                where i.batch_id = b.id and r.restock), 0) into v_avail;
+  if p_qty > v_avail then raise exception 'Only % available in this batch.', v_avail; end if;
+  insert into public.issues(request_key, welder_id, batch_id, project, block, location, joint, wps,
+    vessel, main_code, sub_code, shift, yard, filler, qty, method, issued_by)
+  values (p_key, w.id, b.id, trim(p_project), trim(p_block), trim(p_location), trim(p_joint), trim(p_wps),
+    p_vessel, p_main, p_sub, p_shift, p_yard, upper(trim(p_filler)), p_qty,
+    case when p_method = 'Barcode' then 'Barcode' else 'Manual' end, auth.uid())
+  returning id into v_id;
+  perform public.log_action('ISSUED', 'issue ' || v_id::text || ', welder ' || w.id || ', batch ' || b.batch || ', qty ' || p_qty::text);
+  return v_id;
+end $$;
+
+create or replace function public.return_issue(p_issue bigint, p_qty bigint, p_restock boolean, p_method text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare i public.issues; b public.batches; v_id bigint;
+begin
+  perform public.need_role(array['Admin','Storekeeper']);
+  select * into i from public.issues where id = p_issue for update;
+  if not found then raise exception 'Issue not found.'; end if;
+  if exists (select 1 from public.returns where issue_id = p_issue) then
+    raise exception 'This issue already has a return.';
+  end if;
+  if p_qty is null or p_qty < 0 or p_qty > i.qty then
+    raise exception 'Returned quantity must be between 0 and the issued amount.';
+  end if;
+  select * into b from public.batches where id = i.batch_id;
+  if p_restock and p_qty > 0 and b.type = 'Electrode (SMAW)' and now() - i.issued_at > interval '4 hours' then
+    raise exception 'Out for more than 4 hours: choose rebake or scrap, not back to stock.';
+  end if;
+  insert into public.returns(issue_id, qty, restock, method, returned_by)
+  values (p_issue, p_qty, p_restock, case when p_method = 'Barcode' then 'Barcode' else 'Manual' end, auth.uid())
+  returning id into v_id;
+  perform public.log_action('RETURNED', 'issue ' || p_issue::text || ', qty ' || p_qty::text);
+  return v_id;
+end $$;
+
+-- Access. The app can read approved data and call the actions, nothing else.
+grant usage on schema public to authenticated;
+grant select on all tables in schema public to authenticated;
+revoke execute on function public.log_action(text, text) from public, anon, authenticated;
+revoke execute on function public.need_role(text[]) from public, anon, authenticated;
+
+-- ===================== STAGE 2 =====================
+-- Safe to run again. Adds ovens, approvals, settings, welder cards, imports.
+
+create table if not exists public.settings(key text primary key, value text not null);
+insert into public.settings(key, value) values
+  ('baking_min','340'),('baking_max','360'),('holding_min','140'),('holding_max','160'),
+  ('exposure_hours','4'),('enforce_baking','true'),('admin_can_issue','true'),
+  ('card_company',''),('card_form_no',''),('card_rev',''),('card_form_date',''),('card_note','')
+on conflict (key) do nothing;
+
+alter table public.welders
+  add column if not exists issued_by text, add column if not exists issuer_name text,
+  add column if not exists pno text, add column if not exists fno text, add column if not exists od text,
+  add column if not exists thk text, add column if not exists pos text, add column if not exists remarks text,
+  add column if not exists photo text, add column if not exists sign text;
+alter table public.batches add column if not exists cert_image text;
+
+create table if not exists public.oven_logs(
+  id bigint generated always as identity primary key,
+  kind text not null check (kind in ('baking','holding')),
+  log_date date not null default current_date,
+  oven text not null, location text not null, shift text,
+  batch_id bigint not null references public.batches(id),
+  brand text not null,
+  load_time time not null, temp numeric not null, start_time time not null, end_time time not null,
+  qty bigint not null check (qty > 0), in_range boolean not null,
+  entered_by uuid not null, entered_at timestamptz not null default now());
+create table if not exists public.oven_checks(
+  log_id bigint primary key references public.oven_logs(id),
+  checked_by uuid not null, checked_at timestamptz not null default now());
+create table if not exists public.cancels(
+  issue_id bigint primary key references public.issues(id),
+  reason text not null, requested_by uuid not null, requested_at timestamptz not null default now());
+create table if not exists public.cancel_approvals(
+  issue_id bigint primary key references public.cancels(issue_id),
+  approved_by uuid not null, approved_at timestamptz not null default now());
+create table if not exists public.return_corrections(
+  issue_id bigint primary key references public.returns(issue_id),
+  qty bigint not null check (qty >= 0), reason text not null,
+  requested_by uuid not null, requested_at timestamptz not null default now());
+create table if not exists public.correction_approvals(
+  issue_id bigint primary key references public.return_corrections(issue_id),
+  approved_by uuid not null, approved_at timestamptz not null default now());
+
+do $$
+declare t text;
+begin
+  foreach t in array array['settings','oven_logs','oven_checks','cancels','cancel_approvals','return_corrections','correction_approvals'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists read_%1$s on public.%1$I', t);
+    execute format('create policy read_%1$s on public.%1$I for select to authenticated using (coalesce(public.my_role(), ''Pending'') <> ''Pending'')', t);
+  end loop;
+  foreach t in array array['oven_logs','oven_checks','cancels','cancel_approvals','return_corrections','correction_approvals'] loop
+    execute format('drop trigger if exists %1$s_locked on public.%1$I', t);
+    execute format('create trigger %1$s_locked before update or delete on public.%1$I for each row execute function public.block_changes()', t);
+  end loop;
+end $$;
+
+-- Helpers.
+create or replace function public.setting(p_key text) returns text
+language sql stable security definer set search_path = public as $$
+  select value from public.settings where key = p_key
+$$;
+
+create or replace function public.fmt_qty(q bigint, u text) returns text
+language sql immutable as $$
+  select case when u = 'kg' then (q::float8 / 1000)::text || ' kg' else q::text || ' pcs' end
+$$;
+
+create or replace function public.need_issuer() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(public.my_role(), '') = 'Storekeeper' then return; end if;
+  if coalesce(public.my_role(), '') = 'Admin' and public.setting('admin_can_issue') = 'true' then return; end if;
+  raise exception 'Your role cannot do this.';
+end $$;
+
+-- Views (rebuilt so they know about cancellations and corrections).
+drop view if exists public.issue_history;
+drop view if exists public.batch_stock;
+drop view if exists public.issue_eff;
+drop view if exists public.oven_sheet;
+
+create view public.issue_eff with (security_invoker = true) as
+select i.*,
+  (ca.issue_id is not null) as cancelled,
+  r.restock, r.returned_at,
+  case when cra.issue_id is not null then rc.qty else r.qty end as returned_qty,
+  (cra.issue_id is not null) as corrected
+from public.issues i
+left join public.returns r on r.issue_id = i.id
+left join public.cancel_approvals ca on ca.issue_id = i.id
+left join public.return_corrections rc on rc.issue_id = i.id
+left join public.correction_approvals cra on cra.issue_id = i.id;
+
+create view public.batch_stock with (security_invoker = true) as
+select b.id, b.type, b.classification, b.size, b.batch, b.unit, b.qty, b.min_qty, b.expiry,
+  b.cert_no, b.cls_no, b.status, b.reviewed_by, b.reviewed_at, b.created_at,
+  (b.cert_image is not null) as has_cert,
+  b.qty - coalesce(e.issued, 0) + coalesce(e.back, 0) as available
+from public.batches b
+left join (select batch_id,
+    sum(qty) filter (where not cancelled) as issued,
+    sum(returned_qty) filter (where restock and not cancelled) as back
+  from public.issue_eff group by batch_id) e on e.batch_id = b.id;
+
+create view public.issue_history with (security_invoker = true) as
+select e.id, e.welder_id, w.name as welder_name, e.project, e.block, e.location,
+  e.joint, e.wps, e.vessel, e.main_code, e.sub_code, e.shift, e.yard, e.filler,
+  e.qty, e.method, e.issued_at, p.display_name as issued_by_name,
+  b.type, b.classification, b.size, b.batch, b.unit, b.cert_no, b.cls_no,
+  e.returned_qty, e.restock, e.returned_at, e.cancelled, e.corrected,
+  c.reason as cancel_reason, c.requested_by as cancel_by,
+  (c.issue_id is not null and not e.cancelled) as cancel_pending,
+  rc.qty as correction_qty, rc.reason as correction_reason, rc.requested_by as correction_by,
+  (rc.issue_id is not null and not e.corrected) as correction_pending
+from public.issue_eff e
+join public.welders w on w.id = e.welder_id
+join public.batches b on b.id = e.batch_id
+left join public.profiles p on p.id = e.issued_by
+left join public.cancels c on c.issue_id = e.id
+left join public.return_corrections rc on rc.issue_id = e.id;
+
+create view public.oven_sheet with (security_invoker = true) as
+select l.id, l.kind, l.log_date, l.oven, l.location, l.shift, l.brand, l.load_time, l.temp,
+  l.start_time, l.end_time, l.qty, l.in_range, l.entered_at, l.entered_by,
+  b.classification, b.size, b.batch, b.unit,
+  p.display_name as entered_by_name, c.checked_by, cp.display_name as checked_by_name, c.checked_at
+from public.oven_logs l
+join public.batches b on b.id = l.batch_id
+left join public.profiles p on p.id = l.entered_by
+left join public.oven_checks c on c.log_id = l.id
+left join public.profiles cp on cp.id = c.checked_by;
+
+create or replace function public.avail_of(p_batch bigint) returns bigint
+language sql stable security definer set search_path = public as $$
+  select (b.qty - coalesce(sum(e.qty) filter (where not e.cancelled), 0)
+    + coalesce(sum(e.returned_qty) filter (where e.restock and not e.cancelled), 0))::bigint
+  from public.batches b left join public.issue_eff e on e.batch_id = b.id
+  where b.id = p_batch group by b.id, b.qty
+$$;
+create or replace function public.held_of(p_batch bigint) returns bigint
+language sql stable security definer set search_path = public as $$
+  select coalesce(sum(qty), 0)::bigint from public.oven_logs
+  where kind = 'holding' and batch_id = p_batch and in_range
+$$;
+create or replace function public.baked_of(p_batch bigint) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.oven_logs where kind = 'baking' and batch_id = p_batch and in_range)
+$$;
+
+-- Issue and return, now with baking control, cancellations and corrections.
+create or replace function public.issue_electrode(p_key uuid, p_welder text, p_batch bigint,
+  p_project text, p_block text, p_location text, p_joint text, p_wps text,
+  p_vessel text, p_main text, p_sub text, p_shift text, p_yard text,
+  p_filler text, p_qty bigint, p_method text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare b public.batches; w public.welders; v_id bigint; v_avail bigint; v_need text; v_cond bigint;
+begin
+  perform public.need_issuer();
+  select id into v_id from public.issues where request_key = p_key;
+  if found then return v_id; end if;
+  if p_qty is null or p_qty <= 0 then raise exception 'Enter a quantity above zero.'; end if;
+  if coalesce(trim(p_project), '') = '' or coalesce(trim(p_block), '') = '' or coalesce(trim(p_location), '') = ''
+     or coalesce(trim(p_joint), '') = '' or coalesce(trim(p_wps), '') = '' or coalesce(trim(p_filler), '') = '' then
+    raise exception 'Fill in project, block, location, joint, WPS and filler classification.';
+  end if;
+  select * into w from public.welders where id = p_welder;
+  if not found or not w.active then raise exception 'Welder is not registered or is inactive.'; end if;
+  if w.valid_until is not null and w.valid_until < current_date then
+    raise exception 'Qualification of % expired on %.', w.id, w.valid_until;
+  end if;
+  select * into b from public.batches where id = p_batch for update;
+  if not found then raise exception 'Batch not found.'; end if;
+  if b.status <> 'Accepted' then raise exception 'Batch is %, not accepted.', lower(b.status); end if;
+  if b.expiry < current_date then raise exception 'Batch expired on %.', b.expiry; end if;
+  v_need := case b.type when 'Electrode (SMAW)' then 'SMAW' when 'FCAW wire' then 'FCAW'
+    when 'Metal-cored wire' then 'FCAW' when 'SAW wire' then 'SAW' when 'SAW flux' then 'SAW' else null end;
+  if v_need is not null and coalesce(w.process, '') <> '' and position(v_need in upper(w.process)) = 0 then
+    raise exception '% is qualified for %, not %.', w.id, w.process, v_need;
+  end if;
+  v_avail := public.avail_of(b.id);
+  if p_qty > v_avail then raise exception 'Only % available in this batch.', public.fmt_qty(v_avail, b.unit); end if;
+  if b.type = 'Electrode (SMAW)' and public.setting('enforce_baking') = 'true' then
+    if not public.baked_of(b.id) then
+      raise exception 'Batch % has no baking record within the set temperature range.', b.batch;
+    end if;
+    v_cond := greatest(0, least(v_avail, public.held_of(b.id) - (b.qty - v_avail)));
+    if p_qty > v_cond then
+      raise exception 'Only % of this batch is in the holding oven.', public.fmt_qty(v_cond, b.unit);
+    end if;
+  end if;
+  insert into public.issues(request_key, welder_id, batch_id, project, block, location, joint, wps,
+    vessel, main_code, sub_code, shift, yard, filler, qty, method, issued_by)
+  values (p_key, w.id, b.id, trim(p_project), trim(p_block), trim(p_location), trim(p_joint), trim(p_wps),
+    p_vessel, p_main, p_sub, p_shift, p_yard, upper(trim(p_filler)), p_qty,
+    case when p_method = 'Barcode' then 'Barcode' else 'Manual' end, auth.uid())
+  returning id into v_id;
+  perform public.log_action('ISSUED', 'issue ' || v_id::text || ', welder ' || w.id || ', batch ' || b.batch || ', qty ' || p_qty::text);
+  return v_id;
+end $$;
+
+create or replace function public.return_issue(p_issue bigint, p_qty bigint, p_restock boolean, p_method text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare i public.issues; b public.batches; v_id bigint;
+begin
+  perform public.need_issuer();
+  select * into i from public.issues where id = p_issue for update;
+  if not found then raise exception 'Issue not found.'; end if;
+  if exists (select 1 from public.cancel_approvals where issue_id = p_issue) then
+    raise exception 'This issue was cancelled.';
+  end if;
+  if exists (select 1 from public.returns where issue_id = p_issue) then
+    raise exception 'This issue already has a return.';
+  end if;
+  if p_qty is null or p_qty < 0 or p_qty > i.qty then
+    raise exception 'Returned quantity must be between 0 and the issued amount.';
+  end if;
+  select * into b from public.batches where id = i.batch_id;
+  if p_restock and p_qty > 0 and b.type = 'Electrode (SMAW)'
+     and now() - i.issued_at > make_interval(hours => public.setting('exposure_hours')::int) then
+    raise exception 'Out for more than % hours: choose rebake or scrap, not back to stock.', public.setting('exposure_hours');
+  end if;
+  insert into public.returns(issue_id, qty, restock, method, returned_by)
+  values (p_issue, p_qty, p_restock, case when p_method = 'Barcode' then 'Barcode' else 'Manual' end, auth.uid())
+  returning id into v_id;
+  perform public.log_action('RETURNED', 'issue ' || p_issue::text || ', qty ' || p_qty::text);
+  return v_id;
+end $$;
+
+create or replace function public.request_cancel(p_issue bigint, p_reason text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.need_issuer();
+  if coalesce(trim(p_reason), '') = '' then raise exception 'Give a reason.'; end if;
+  if not exists (select 1 from public.issues where id = p_issue) then raise exception 'Issue not found.'; end if;
+  if exists (select 1 from public.returns where issue_id = p_issue) then
+    raise exception 'This issue already has a return. Request a return correction instead.';
+  end if;
+  if exists (select 1 from public.cancels where issue_id = p_issue) then
+    raise exception 'A cancellation was already requested.';
+  end if;
+  insert into public.cancels(issue_id, reason, requested_by) values (p_issue, trim(p_reason), auth.uid());
+  perform public.log_action('CANCEL_REQUESTED', 'issue ' || p_issue::text || ': ' || trim(p_reason));
+end $$;
+
+create or replace function public.approve_cancel(p_issue bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.cancels;
+begin
+  perform public.need_role(array['Admin','Welding Engineer','Supervisor']);
+  select * into c from public.cancels where issue_id = p_issue;
+  if not found then raise exception 'No cancellation was requested.'; end if;
+  if c.requested_by = auth.uid() then raise exception 'You cannot approve your own request.'; end if;
+  if exists (select 1 from public.returns where issue_id = p_issue) then
+    raise exception 'This issue already has a return.';
+  end if;
+  if exists (select 1 from public.cancel_approvals where issue_id = p_issue) then
+    raise exception 'Already approved.';
+  end if;
+  insert into public.cancel_approvals(issue_id, approved_by) values (p_issue, auth.uid());
+  perform public.log_action('CANCEL_APPROVED', 'issue ' || p_issue::text);
+end $$;
+
+create or replace function public.request_return_correction(p_issue bigint, p_qty bigint, p_reason text) returns void
+language plpgsql security definer set search_path = public as $$
+declare i public.issues;
+begin
+  perform public.need_issuer();
+  if coalesce(trim(p_reason), '') = '' then raise exception 'Give a reason.'; end if;
+  select * into i from public.issues where id = p_issue;
+  if not found then raise exception 'Issue not found.'; end if;
+  if not exists (select 1 from public.returns where issue_id = p_issue) then
+    raise exception 'This issue has no return to correct.';
+  end if;
+  if p_qty is null or p_qty < 0 or p_qty > i.qty then
+    raise exception 'Quantity must be between 0 and the issued amount.';
+  end if;
+  if exists (select 1 from public.return_corrections where issue_id = p_issue) then
+    raise exception 'A correction was already requested.';
+  end if;
+  insert into public.return_corrections(issue_id, qty, reason, requested_by)
+  values (p_issue, p_qty, trim(p_reason), auth.uid());
+  perform public.log_action('CORRECTION_REQUESTED', 'issue ' || p_issue::text || ': ' || trim(p_reason));
+end $$;
+
+create or replace function public.approve_return_correction(p_issue bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.return_corrections;
+begin
+  perform public.need_role(array['Admin','Welding Engineer','Supervisor']);
+  select * into c from public.return_corrections where issue_id = p_issue;
+  if not found then raise exception 'No correction was requested.'; end if;
+  if c.requested_by = auth.uid() then raise exception 'You cannot approve your own request.'; end if;
+  if exists (select 1 from public.correction_approvals where issue_id = p_issue) then
+    raise exception 'Already approved.';
+  end if;
+  insert into public.correction_approvals(issue_id, approved_by) values (p_issue, auth.uid());
+  perform public.log_action('CORRECTION_APPROVED', 'issue ' || p_issue::text);
+end $$;
+
+-- Baking and holding sheets.
+create or replace function public.log_oven(p_kind text, p_oven text, p_location text, p_shift text,
+  p_batch bigint, p_brand text, p_load time, p_temp numeric, p_start time, p_end time, p_qty bigint) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare v_id bigint; v_ok boolean;
+begin
+  perform public.need_issuer();
+  if p_kind not in ('baking','holding') then raise exception 'Choose baking or holding.'; end if;
+  if coalesce(trim(p_oven), '') = '' or coalesce(trim(p_location), '') = '' or coalesce(trim(p_brand), '') = ''
+     or p_load is null or p_start is null or p_end is null or p_temp is null or p_qty is null or p_qty <= 0 then
+    raise exception 'Fill in every field with valid values.';
+  end if;
+  if p_start = p_end then raise exception 'Start and end time must differ.'; end if;
+  if not exists (select 1 from public.batches where id = p_batch) then raise exception 'Batch not found.'; end if;
+  v_ok := p_temp >= public.setting(p_kind || '_min')::numeric and p_temp <= public.setting(p_kind || '_max')::numeric;
+  insert into public.oven_logs(kind, oven, location, shift, batch_id, brand, load_time, temp, start_time, end_time, qty, in_range, entered_by)
+  values (p_kind, upper(trim(p_oven)), trim(p_location), p_shift, p_batch, trim(p_brand), p_load, p_temp, p_start, p_end, p_qty, v_ok, auth.uid())
+  returning id into v_id;
+  perform public.log_action('OVEN_' || upper(p_kind), 'log ' || v_id::text || ', oven ' || upper(trim(p_oven)) || ', ' || p_temp::text
+    || ' C' || case when v_ok then '' else ' (OUT OF RANGE)' end);
+  return v_id;
+end $$;
+
+create or replace function public.check_oven(p_log bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare l public.oven_logs;
+begin
+  perform public.need_role(array['Admin','Welding Engineer','Supervisor']);
+  select * into l from public.oven_logs where id = p_log;
+  if not found then raise exception 'Entry not found.'; end if;
+  if l.entered_by = auth.uid() then raise exception 'You cannot check your own entry.'; end if;
+  if exists (select 1 from public.oven_checks where log_id = p_log) then raise exception 'Already checked.'; end if;
+  insert into public.oven_checks(log_id, checked_by) values (p_log, auth.uid());
+  perform public.log_action('OVEN_CHECKED', 'log ' || p_log::text);
+end $$;
+
+-- Master data.
+create or replace function public.set_welder_active(p_id text, p_active boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.need_role(array['Admin','Welding Engineer']);
+  update public.welders set active = p_active where id = p_id;
+  if not found then raise exception 'Welder not found.'; end if;
+  perform public.log_action('WELDER_ACTIVE', p_id || ' -> ' || p_active::text);
+end $$;
+
+create or replace function public.save_card(p_id text, p_process text, p_code text, p_qualified date, p_valid date,
+  p_issued_by text, p_issuer_name text, p_pno text, p_fno text, p_od text, p_thk text, p_pos text, p_remarks text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.need_role(array['Admin','Welding Engineer']);
+  update public.welders set process = nullif(trim(p_process), ''), code = nullif(trim(p_code), ''),
+    qualified = p_qualified, valid_until = p_valid, issued_by = nullif(trim(p_issued_by), ''),
+    issuer_name = nullif(trim(p_issuer_name), ''), pno = nullif(trim(p_pno), ''), fno = nullif(trim(p_fno), ''),
+    od = nullif(trim(p_od), ''), thk = nullif(trim(p_thk), ''), pos = nullif(trim(p_pos), ''),
+    remarks = nullif(trim(p_remarks), '')
+  where id = p_id;
+  if not found then raise exception 'Welder not found.'; end if;
+  perform public.log_action('WELDER_CARD', p_id);
+end $$;
+
+create or replace function public.set_welder_images(p_id text, p_photo text, p_sign text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.need_role(array['Admin','Welding Engineer']);
+  update public.welders set photo = coalesce(p_photo, photo), sign = coalesce(p_sign, sign) where id = p_id;
+  if not found then raise exception 'Welder not found.'; end if;
+  perform public.log_action('WELDER_IMAGE', p_id);
+end $$;
+
+create or replace function public.update_batch_info(p_id bigint, p_type text, p_cert text, p_cls text, p_image text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.need_role(array['Admin','Welding Engineer','Storekeeper']);
+  if p_type not in ('Electrode (SMAW)','FCAW wire','Metal-cored wire','SAW wire','SAW flux','Gouging carbon','To be confirmed') then
+    raise exception 'Unknown consumable type.';
+  end if;
+  update public.batches set type = p_type, cert_no = nullif(trim(p_cert), ''), cls_no = nullif(trim(p_cls), ''),
+    cert_image = coalesce(p_image, cert_image)
+  where id = p_id;
+  if not found then raise exception 'Batch not found.'; end if;
+  perform public.log_action('BATCH_INFO', 'batch ' || p_id::text || ', type ' || p_type || ', cert ' || coalesce(nullif(trim(p_cert), ''), '-'));
+end $$;
+
+create or replace function public.set_setting(p_key text, p_value text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.need_role(array['Admin','Welding Engineer']);
+  if p_key not in ('baking_min','baking_max','holding_min','holding_max','exposure_hours','enforce_baking',
+     'admin_can_issue','card_company','card_form_no','card_rev','card_form_date','card_note') then
+    raise exception 'Unknown setting.';
+  end if;
+  if p_key in ('baking_min','baking_max','holding_min','holding_max','exposure_hours') and p_value !~ '^[0-9]+$' then
+    raise exception 'Use a whole number for %.', p_key;
+  end if;
+  if p_key in ('enforce_baking','admin_can_issue') and p_value not in ('true','false') then
+    raise exception 'Use true or false.';
+  end if;
+  update public.settings set value = p_value where key = p_key;
+  perform public.log_action('SETTING', p_key || ' = ' || p_value);
+end $$;
+
+create or replace function public.import_welders(p_rows jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r jsonb; v_id text; v_ok int := 0; v_skip jsonb := '[]'::jsonb; n int := 0;
+begin
+  perform public.need_role(array['Admin','Welding Engineer']);
+  for r in select * from jsonb_array_elements(p_rows) loop
+    n := n + 1;
+    v_id := upper(trim(coalesce(r->>'ID', '')));
+    if v_id = '' or coalesce(trim(r->>'Name'), '') = '' or coalesce(trim(r->>'Project'), '') = '' then
+      v_skip := v_skip || to_jsonb('row ' || coalesce(r->>'Row', (n + 1)::text) || ': missing ID, Name or Project');
+    elsif exists (select 1 from public.welders where id = v_id) then
+      v_skip := v_skip || to_jsonb('row ' || coalesce(r->>'Row', (n + 1)::text) || ': ' || v_id || ' already registered');
+    else
+      insert into public.welders(id, name, project, process, code, qualified, valid_until)
+      values (v_id, trim(r->>'Name'), upper(trim(r->>'Project')), nullif(trim(r->>'Process'), ''),
+        nullif(trim(r->>'Code'), ''), nullif(r->>'Date_qualified', '')::date, nullif(r->>'Valid_until', '')::date);
+      v_ok := v_ok + 1;
+    end if;
+  end loop;
+  perform public.log_action('WELDERS_IMPORTED', v_ok::text || ' imported, ' || jsonb_array_length(v_skip)::text || ' skipped');
+  return jsonb_build_object('ok', v_ok, 'skipped', v_skip);
+end $$;
+
+create or replace function public.import_stock(p_rows jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r jsonb; v_ok int := 0; v_skip jsonb := '[]'::jsonb; n int := 0;
+begin
+  perform public.need_role(array['Admin','Storekeeper']);
+  for r in select * from jsonb_array_elements(p_rows) loop
+    n := n + 1;
+    begin
+      insert into public.batches(type, classification, size, batch, unit, qty, min_qty, expiry, cert_no, cls_no,
+        status, reviewed_by, reviewed_at)
+      values (coalesce(nullif(r->>'Type', ''), 'To be confirmed'), upper(trim(r->>'Classification')), trim(r->>'Size'),
+        upper(trim(r->>'Batch')), r->>'Unit', (r->>'Qty')::bigint, coalesce((r->>'Min')::bigint, 0),
+        (r->>'Expiry')::date, nullif(trim(r->>'Certificate_no'), ''), nullif(trim(r->>'Classification_no'), ''),
+        'Accepted', auth.uid(), now());
+      v_ok := v_ok + 1;
+    exception when others then
+      v_skip := v_skip || to_jsonb('row ' || coalesce(r->>'Row', (n + 1)::text) || ': ' || sqlerrm);
+    end;
+  end loop;
+  perform public.log_action('STOCK_IMPORTED', v_ok::text || ' lots imported, ' || jsonb_array_length(v_skip)::text || ' skipped');
+  return jsonb_build_object('ok', v_ok, 'skipped', v_skip);
+end $$;
+
+-- Access for the new objects.
+grant select on all tables in schema public to authenticated;
+revoke execute on function public.need_issuer() from public, anon, authenticated;
+revoke execute on function public.setting(text) from public, anon, authenticated;
+revoke execute on function public.avail_of(bigint) from public, anon, authenticated;
+revoke execute on function public.held_of(bigint) from public, anon, authenticated;
+revoke execute on function public.baked_of(bigint) from public, anon, authenticated;
+`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ROLES=['Pending','Admin','Welding Engineer','Storekeeper','Supervisor','Auditor'];
+const TYPES=['Electrode (SMAW)','FCAW wire','Metal-cored wire','SAW wire','SAW flux','Gouging carbon','To be confirmed'];
+let sb=null,me=null,view='setup',arg='',msg='',D={},busy=false,idMethod='Manual',qStart=0,signup=false;
+const today=()=>new Date().toLocaleDateString('en-CA');
+const fmt=(q,u)=>(u==='kg'?q/1000:q)+' '+u;
+const base=(t,u)=>{const n=Number(t),q=u==='kg'?Math.round(n*1000):n;return t!==''&&Number.isSafeInteger(q)&&q>=0?q:null};
+const can=(...r)=>r.includes(me?.role);
+const canIssue=()=>can('Storekeeper')||(can('Admin')&&D.set?.admin_can_issue!=='false');
+const fd=f=>Object.fromEntries(new FormData(f));
+const call=async(fn,a)=>{const {data,error}=await sb.rpc(fn,a);if(error)throw new Error(error.message);return data};
+const cfg=()=>{try{return JSON.parse(localStorage.getItem('wccs-cfg'))}catch(e){return null}};
+
+async function boot(){
+ const h=new URLSearchParams(location.hash.slice(1));
+ if(h.get('u')&&h.get('k')){localStorage.setItem('wccs-cfg',JSON.stringify({u:h.get('u'),k:h.get('k')}));history.replaceState(null,'',location.pathname+location.search)}
+ const c=cfg();
+ if(!c||!window.supabase){view='setup';return render()}
+ sb=supabase.createClient(c.u,c.k);
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){view='login';return render()}
+ await enter();
+}
+async function enter(){
+ signup=false;
+ const {data:{user}}=await sb.auth.getUser();
+ const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).single();
+ if(error||!data){msg='\u26a0 Could not load your profile. Did the setup SQL run?';view='login';return render()}
+ me=data;
+ await go(me.role==='Pending'?'pending':'home');
+}
+async function go(v,a=''){
+ view=v;arg=a;
+ try{
+  if(!D.set||['home','settings','baking','holding'].includes(v))D.set=Object.fromEntries(((await sb.from('settings').select('*')).data||[]).map(r=>[r.key,r.value]));
+  if(v==='home'){
+   D.batches=(await sb.from('batch_stock').select('*')).data||[];
+   D.open=(await sb.from('issue_history').select('id',{count:'exact',head:true}).is('returned_at',null).eq('cancelled',false)).count||0;
+   D.cancelPending=((await sb.from('issue_history').select('id',{count:'exact',head:true}).eq('cancel_pending',true)).count||0)+((await sb.from('issue_history').select('id',{count:'exact',head:true}).eq('correction_pending',true)).count||0);
+   D.ovenBad=(await sb.from('oven_sheet').select('id',{count:'exact',head:true}).eq('log_date',today()).eq('in_range',false)).count||0;
+  }
+  if(v==='welders'){D.welders=(await sb.from('welders').select('id,name,project,active').order('id')).data||[];D.q=''}
+  if(v==='welder'){
+   D.w=(await sb.from('welders').select('*').eq('id',a).single()).data;
+   D.batches=(await sb.from('batch_stock').select('*').order('id')).data||[];
+   D.hist=(await sb.from('issue_history').select('*').eq('welder_id',a).order('id',{ascending:false})).data||[];
+   D.key=crypto.randomUUID();
+  }
+  if(v==='stock'){D.batches=(await sb.from('batch_stock').select('*').order('id',{ascending:false})).data||[];D.ovl=(await sb.from('oven_logs').select('kind,batch_id,qty,in_range')).data||[]}
+  if(v==='baking'||v==='holding'){D.date=D.date||today();D.batches=(await sb.from('batch_stock').select('*').order('id')).data||[];D.oven=(await sb.from('oven_sheet').select('*').eq('kind',v).eq('log_date',D.date).order('id')).data||[]}
+  if(v==='open')D.hist=(await sb.from('issue_history').select('*').is('returned_at',null).eq('cancelled',false).order('issued_at')).data||[];
+  if(v==='daily'){D.date=D.date||today();const [a,b]=[D.date+'T00:00:00'].flatMap(x=>{const s0=new Date(x),e0=new Date(s0);e0.setDate(e0.getDate()+1);return [s0.toISOString(),e0.toISOString()]}),q=c=>sb.from('issue_history').select('*').gte(c,a).lt(c,b).eq('cancelled',false).order('id'),m=new Map();[...((await q('issued_at')).data||[]),...((await q('returned_at')).data||[])].forEach(i=>m.set(i.id,i));D.hist=[...m.values()]}
+  if(v==='register'||v==='project'){D.period=D.period||'day';D.date=D.date||today();await loadRange()}
+  if(v==='approvals'){const a=(await sb.from('issue_history').select('*').eq('cancel_pending',true).order('id')).data||[],c=(await sb.from('issue_history').select('*').eq('correction_pending',true).order('id')).data||[];D.appr=[...a.map(i=>({i,kind:'cancel'})),...c.map(i=>({i,kind:'corr'}))]}
+  if(v==='users')D.users=(await sb.from('profiles').select('*').order('created_at')).data||[];
+  if(v==='audit'){D.audit=(await sb.from('audit_log').select('*').order('id',{ascending:false}).limit(50)).data||[];D.ok=await call('verify_audit',{})}
+ }catch(e){msg='\u26a0 '+e.message}
+ render();scrollTo(0,0);
+}
+const back='<button data-go="home">\u2190 Home</button>';
+const field=(n,p,t='text')=>`<input name="${n}" type="${t}" placeholder="${p}" autocapitalize="none" required>`;
+
+const vSetup=()=>`<h2>Connect to your database</h2><ol><li>Create a free project at supabase.com.</li><li>Open SQL Editor, New query, paste the setup SQL, tap Run.</li><li>Authentication, Sign in providers, Email: turn off Confirm email.</li><li>Project settings, API: copy the Project URL and the publishable (anon) key into the boxes below.</li></ol><button data-copy="1">Copy setup SQL</button><textarea readonly rows="3">${esc(SQL)}</textarea><form data-act="setup"><input name="u" placeholder="Project URL, https://xxxx.supabase.co" required><input name="k" placeholder="Publishable (anon) key" required><button>Save and continue</button></form>`;
+const vLogin=()=>`<h2>${signup?'Create account':'Sign in'}</h2><form data-act="${signup?'signup':'login'}">${signup?field('name','Your name'):''}${field('email','Email','email')}${field('password','Password, 8 or more characters','password')}<button>${signup?'Create account':'Sign in'}</button></form><button data-signup="1">${signup?'I already have an account':'Create a new account'}</button><p>The first account becomes the Admin. Others wait for the Admin to give them a role.</p>`;
+const vPending=()=>`<h2>Waiting for approval</h2><p>${esc(me.display_name)}, your account has no role yet. Ask the Admin to give you one, then open this page again.</p><button data-go="home">Check again</button><button data-out="1">Sign out</button>`;
+const card=(n,l,v,bad)=>`<button class="dc${bad&&n?' bad':''}" data-go="${v}"><b>${n}</b>${l}</button>`;
+function vHome(){
+ const B=D.batches||[],low=B.filter(b=>b.status==='Accepted'&&b.available<=b.min_qty).length,quar=B.filter(b=>b.status==='Quarantine').length,exp=B.filter(b=>b.available>0&&b.expiry<=new Date(Date.now()+30*864e5).toLocaleDateString('en-CA')).length;
+ const m=(l,v)=>`<button data-go="${v}">${l}</button>`;
+ return `<p>${esc(me.display_name)}, ${me.role}</p><div class="dash">${card(low,'Low stock','stock',1)}${card(exp,'Expired or expiring in 30 days','stock',1)}${card(D.open||0,'Open issues','open')}${card(D.ovenBad||0,'Oven entries out of range today','baking',1)}${can('Admin','Welding Engineer','Supervisor')?card(D.cancelPending||0,'Approvals waiting','approvals',1):''}${card(quar,'Lots awaiting acceptance','stock',1)}</div><div class="menu">${m('Daily Summary','daily')}${m('Issue / Return Register','register')}${m('Project Reports','project')}<button data-export="1">Download Excel (all records)</button>${m('Welder ID Search','welders')}${m('Stock / Inventory','stock')}${m('Electrode Baking','baking')}${m('Electrode Holding','holding')}${m('Open Issues','open')}${can('Admin')?m('Users','users'):''}${can('Admin','Welding Engineer')?m('Settings','settings'):''}${can('Admin','Welding Engineer','Supervisor')?m('Approvals','approvals'):''}${can('Admin','Welding Engineer','Supervisor','Auditor')?m('Audit Trail','audit'):''}${can('Admin')?'<button data-share="1">Copy setup link for others</button><button data-copy="1">Copy database setup SQL</button><button data-backup="1">Download backup (JSON)</button>':''}</div><button data-out="1">Sign out</button>`;
+}
+const welderRows=q=>{const s=q.trim().toUpperCase(),L=(D.welders||[]).filter(w=>w.id.includes(s)||w.name.toUpperCase().includes(s));
+ return L.length?L.slice(0,40).map(w=>`<li><strong>${esc(w.id)}</strong> ${esc(w.name)}<br>Project ${esc(w.project)}, ${w.active?'Active':'\u26a0 Inactive'}<button data-go="welder" data-arg="${esc(w.id)}">Open page</button></li>`).join(''):`<li role="alert">${(D.welders||[]).length?'\u26a0 No registered welder matches.':'No welders yet.'}</li>`};
+const vWelders=()=>`${back}<h2>Welder ID Search</h2><input id="q" placeholder="Welder ID or name (a USB scanner works here)" autocomplete="off"><ul id="res">${welderRows(D.q||'')}</ul>${can('Admin','Welding Engineer')?`<h3>Add welder</h3><form data-act="addwelder">${field('id','Welder ID')}${field('name','Full name')}${field('project','Project')}<button>Add welder</button></form>${importUi('welder')}`:''}`;
+function histTail(i){
+ if(i.cancelled)return '<strong>CANCELLED</strong> (approved), stock restored';
+ if(i.cancel_pending)return `\u26a0 Cancellation requested: ${esc(i.cancel_reason)}`+(can('Admin','Welding Engineer','Supervisor')&&i.cancel_by!==me.id?`<button data-acancel="${i.id}">Approve cancellation</button>`:' (waiting for approval)');
+ if(i.returned_at){
+  const t=`Returned ${fmt(i.returned_qty,i.unit)}, consumed ${fmt(i.qty-i.returned_qty,i.unit)}${i.corrected?' (corrected)':''}`;
+  if(i.correction_pending)return t+`<br>\u26a0 Return correction requested: ${fmt(i.correction_qty,i.unit)}, ${esc(i.correction_reason)}`+(can('Admin','Welding Engineer','Supervisor')&&i.correction_by!==me.id?`<button data-acorr="${i.id}">Approve correction</button>`:' (waiting for approval)');
+  if(i.corrected)return t+`<br>Reason: ${esc(i.correction_reason)}`;
+  return t+(canIssue()?`<form data-act="corr" data-issue="${i.id}"><input name="qty" type="number" step="any" min="0" inputmode="decimal" placeholder="Correct returned quantity (${i.unit})" required><input name="reason" placeholder="Reason for correction" required><button>Request return correction</button></form>`:'');
+ }
+ return canIssue()?`<form data-act="return" data-issue="${i.id}"><input name="unused" type="number" step="any" min="0" inputmode="decimal" placeholder="Unused quantity returned (${i.unit}), 0 if none" required><select name="fate"><option value="1">Back to stock</option><option value="0">Rebake or scrap</option></select><button>Record return</button></form><form data-act="cancel" data-issue="${i.id}"><input name="reason" placeholder="Reason to cancel this issue" required><button>Request cancellation</button></form>`:'Open';
+}
+function cardHtml(w){
+ const C=D.set||{},t=x=>esc(x||''),f=(l,v)=>`<div class="wc-f"><small>${l}</small><b>${t(v)||'&nbsp;'}</b></div>`;
+ return `<div class="wcard"><div class="wc-head"><div class="wc-co">${t(C.card_company)||'COMPANY NAME'}</div><div class="wc-title"><b>WELDER ID CARD</b><span>WELDER QUALIFICATION CARD</span></div></div><div class="wc-body"><div class="wc-left"><div class="wc-top"><div class="wc-photo">${w.photo?`<img src="${w.photo}" alt="">`:'<em>No photo</em>'}<span>WELDER</span></div><div class="wc-fields">${f('Name:',w.name)}${f('Welder No:',w.id)}${f('Date Qualified:',w.qualified)}${f('Code:',w.code)}</div></div><div class="wc-fields">${f('Issued By:',w.issued_by)}${f('Name:',w.issuer_name)}<div class="wc-f"><small>Signature:</small>${w.sign?`<img class="wc-sig" src="${w.sign}" alt="">`:'<b>&nbsp;</b>'}</div></div></div><div class="wc-right"><table class="wc-t"><tr><th rowspan="2">PROCESS (ES)</th><th colspan="5">RANGE QUALIFIED</th></tr><tr><th>P. No / Gr. No.</th><th>F. No</th><th>OD (mm) NPS</th><th>Max. Thk (mm)*</th><th>Pos*</th></tr><tr><td><b>${t(w.process)}</b></td><td>${t(w.pno)}</td><td>${t(w.fno)}</td><td>${t(w.od)}</td><td>${t(w.thk)}</td><td>${t(w.pos)}</td></tr><tr><th>Remarks</th><td colspan="5" class="l">${t(w.remarks)}</td></tr></table><div class="wc-foot"><div>Form No: <b>${t(C.card_form_no)}</b></div><div>Rev.: <b>${t(C.card_rev)}</b></div><div>Date: <b>${t(C.card_form_date)}</b></div>${C.card_note?`<small>${t(C.card_note)}</small>`:''}</div></div></div></div><p>Turn your phone sideways for a larger card. To save it as PDF, use your browser\u2019s Print or Share menu.</p>`;
+}
+function qualForm(w){
+ const i=(k,l,v,t='text')=>`<label>${l}<input name="${k}" type="${t}" value="${esc(v||'')}"></label>`;
+ if(!can('Admin','Welding Engineer'))return '';
+ return `<details class="dd"><summary>Edit qualification, card details and status</summary><form data-act="qual">${i('process','Process qualified',w.process)}${i('code','Code, e.g. AWS D1.1',w.code)}${i('qualified','Date qualified',w.qualified,'date')}${i('valid','Valid until (optional)',w.valid_until,'date')}${i('issued_by','Issued by',w.issued_by)}${i('issuer_name','Approver name (card signatory)',w.issuer_name)}${i('pno','P No / Gr No',w.pno)}${i('fno','F No',w.fno)}${i('od','OD (mm) / NPS',w.od)}${i('thk','Max thickness (mm)',w.thk)}${i('pos','Position',w.pos)}${i('remarks','Remarks',w.remarks)}<select name="active"><option value="1"${w.active?' selected':''}>Active</option><option value="0"${w.active?'':' selected'}>Inactive</option></select><button>Save</button></form></details>`;
+}
+const shrink=(file,max)=>new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.7))};img.onerror=rej;img.src=rd.result};rd.onerror=rej;rd.readAsDataURL(file)});
+async function setImage(kind,file){
+ if(!file)return;
+ try{const d=await shrink(file,kind==='photo'?200:300);await call('set_welder_images',{p_id:arg,p_photo:kind==='photo'?d:null,p_sign:kind==='sign'?d:null});msg=kind==='photo'?'Photo saved.':'Signature saved.'}
+ catch(x){msg='\u26a0 '+(x.message||'Could not read that image.')}
+ await go('welder',arg);
+}
+function vWelder(){
+ const w=D.w;if(!w)return back+'<p>Welder not found.</p>';
+ const today_=today(),ok=b=>b.status==='Accepted'&&b.available>0&&b.expiry>=today_;
+ const why=b=>b.status!=='Accepted'?b.status.toLowerCase():b.expiry<today_?'expired':b.available<=0?'out of stock':'';
+ const hist=(D.hist||[]).map(i=>`<li><strong>#${i.id} ${esc(i.classification)} ${esc(i.size)} mm</strong>, ${fmt(i.qty,i.unit)}<br>Filler ${esc(i.filler)}, project ${esc(i.project)}, block ${esc(i.block)}, ${esc(i.location)}, joint ${esc(i.joint)}, WPS ${esc(i.wps)}, batch ${esc(i.batch)}<br>${new Date(i.issued_at).toLocaleString()} by ${esc(i.issued_by_name)} (${i.method})<br>`+histTail(i)+'</li>').join('')||'<li>No issues yet.</li>';
+ return `${back}<button data-go="welders">\u2190 Welders</button><h2>${esc(w.id)} ${esc(w.name)}</h2><p>Project ${esc(w.project)}, ${w.active?'Active':'\u26a0 Inactive: issue blocked'}${w.valid_until&&w.valid_until<today()?'<br>\u26a0 Qualification expired: issue blocked':''}</p>${cardHtml(w)}${can('Admin','Welding Engineer')?'<label>Photo<input id="photo" type="file" accept="image/*"></label><label>Signature image<input id="sign" type="file" accept="image/*"></label>':''}`
+ +(can('Admin','Welding Engineer')?`${qualForm(w)}`:'')
+ +(canIssue()&&w.active?`<h3>Issue electrode</h3><form data-act="issue"><input type="hidden" name="key" value="${D.key}"><input name="project" value="${esc(w.project)}" placeholder="Project" required>${['block','location','joint','wps','vessel','main','sub'].map((n,i)=>field(n,['Block number','Work location','Weld joint no.','WPS no.','Vessel name','Main code','Sub code'][i])).join('')}<select name="shift"><option value="DS">Day shift</option><option value="NS">Night shift</option></select>${field('yard','Yard or contractor')}<select name="stock" required><option value="">Choose stock batch</option>${(D.batches||[]).map(b=>`<option value="${b.id}" data-cls="${esc(b.cls_no||b.classification)}"${ok(b)?'':' disabled'}>${esc(b.classification)} ${esc(b.size)} mm, ${esc(b.batch)}: ${ok(b)?fmt(b.available,b.unit):'blocked, '+why(b)}</option>`).join('')}</select>${field('filler','Filler classification, e.g. E7018')}<input name="qty" type="number" step="any" min="0" inputmode="decimal" placeholder="Quantity" required><button>Issue to ${esc(w.id)}</button></form>`:'')
+ +`<h3>History and returns</h3><ul>${hist}</ul>`;
+}
+function vStock(){
+ const L=(D.batches||[]).map(b=>`<li><strong>${esc(b.classification)} ${esc(b.size)} mm</strong>, batch ${esc(b.batch)}<br>Available ${fmt(b.available,b.unit)} of ${fmt(b.qty,b.unit)}, expires ${esc(b.expiry)}, ${esc(b.type)}${b.expiry<today()?'<br>\u26a0 Expired':''}${b.available<=b.min_qty?'<br>\u26a0 Low stock':''}${b.type==='Electrode (SMAW)'?smawLine(b):''}<br>Certificate ${esc(b.cert_no||'-')}, classification no. ${esc(b.cls_no||'-')}${certUi(b)}<br>${b.status==='Quarantine'?'\u26a0 Quarantine: awaiting acceptance':esc(b.status)}${b.status==='Quarantine'&&can('Admin','Welding Engineer')?`<button data-review="${b.id}" data-yes="1">Accept batch</button><button data-review="${b.id}">Reject batch</button>`:''}</li>`).join('')||'<li>No stock yet.</li>';
+ return `${back}<h2>Stock / Inventory</h2><ul>${L}</ul>`+(can('Admin','Storekeeper')?`<h3>Receive stock</h3><form data-act="receive"><select name="type">${TYPES.map(t=>`<option>${t}</option>`).join('')}</select>${field('classification','Product or classification')}${field('size','Diameter in mm')}${field('batch','Batch / lot number')}<input name="cert" placeholder="Batch certificate no. (optional)"><input name="cls" placeholder="Classification no., e.g. AWS A5.1 E7018 (optional)"><label>Expiry date<input name="expiry" type="date" required></label><select name="unit"><option>kg</option><option>pcs</option></select>${field('qty','Quantity received')}${field('min','Low stock level')}<button>Receive into quarantine</button></form>`:'')+(can('Admin','Storekeeper')?importUi('stock'):'');
+}
+const smawLine=b=>{const L=(D.ovl||[]).filter(l=>l.batch_id===b.id&&l.in_range),baked=L.some(l=>l.kind==='baking'),held=L.filter(l=>l.kind==='holding').reduce((t,l)=>t+l.qty,0);return `<br>Baking ${baked?'recorded':'\u26a0 not recorded'}, in holding ${fmt(held,b.unit)}`};
+const OVN=k=>k==='baking'?'Baking':'Holding';
+function vOven(kind){
+ const T=OVN(kind),S=D.set||{},lo=S[kind+'_min']||'?',hi=S[kind+'_max']||'?';
+ const rows=(D.oven||[]).map(l=>`<tr>${[l.id,l.oven,l.location,l.shift||'',l.classification,l.brand,l.size,l.batch,(l.load_time||'').slice(0,5),l.temp+(l.in_range?'':' \u26a0 out of range'),(l.start_time||'').slice(0,5),(l.end_time||'').slice(0,5),fmt(l.qty,l.unit),l.entered_by_name].map(c=>`<td>${esc(c)}</td>`).join('')}<td>${l.checked_by_name?esc(l.checked_by_name):can('Admin','Welding Engineer','Supervisor')&&l.entered_by!==me.id?`<button data-check="${l.id}">Check</button>`:'Pending'}</td></tr>`).join('');
+ const form=canIssue()&&D.date===today()?`<h3>New entry</h3><form data-act="oven"><input name="oven" placeholder="Oven no." required><input name="location" placeholder="Location" required><select name="shift"><option value="DS">Day shift</option><option value="NS">Night shift</option></select><select name="batch" required><option value="">Choose electrode batch</option>${(D.batches||[]).map(b=>`<option value="${b.id}">${esc(b.classification)} ${esc(b.size)} mm, ${esc(b.batch)}</option>`).join('')}</select><input name="brand" placeholder="Brand" required><label>Loading time<input name="load" type="time" required></label><input name="temp" type="number" step="any" inputmode="decimal" placeholder="${T} temperature \u00b0C (accept ${lo}-${hi})" required><label>${T} start time<input name="start" type="time" required></label><label>${T} end time<input name="end" type="time" required></label><input name="qty" type="number" step="any" inputmode="decimal" placeholder="Qty (unit of the batch)" required><button>Save ${kind} entry</button></form><p>Entered by is taken from your login. Entries are for today only.</p>`:'<p>New entries can only be made for today.</p>';
+ const head=['No','Oven','Location','Shift','Class','Brand','Size mm','Batch','Loading',T+' \u00b0C','Start','End','Qty','Entered by','Checked by'];
+ return `${back}<h2>${T} Oven Log Sheet</h2><label>Date<input id="odate" type="date" value="${D.date}"></label>${form}<h3>${(D.oven||[]).length} entries on ${D.date}</h3>`+((D.oven||[]).length?`<div class="sheet"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows}</table></div>`:'<p>No entries.</p>');
+}
+function vSettings(){
+ const S=D.set||{},n=(k,l)=>`<label>${l}<input name="${k}" type="number" inputmode="numeric" min="0" value="${esc(S[k]||'')}"></label>`,tf=(k,l)=>`<label>${l}<select name="${k}"><option value="true"${S[k]==='true'?' selected':''}>Yes</option><option value="false"${S[k]==='false'?' selected':''}>No</option></select></label>`;
+ return `${back}<h2>Settings</h2><form data-act="settings">${n('baking_min','Baking minimum \u00b0C')}${n('baking_max','Baking maximum \u00b0C')}${n('holding_min','Holding minimum \u00b0C')}${n('holding_max','Holding maximum \u00b0C')}${n('exposure_hours','Exposure limit, hours')}${tf('enforce_baking','Require baking and holding records before issuing low-hydrogen electrodes')}${tf('admin_can_issue','Admin may issue and return (turn off for real use)')}<h3>Welder card header</h3>${['card_company|Company name','card_form_no|Form no.','card_rev|Revision','card_form_date|Form date','card_note|Footer note'].map(x=>{const [k,l]=x.split('|');return `<label>${l}<input name="${k}" value="${esc(S[k]||'')}"></label>`}).join('')}<button>Save settings</button></form>`;
+}
+function vApprovals(){
+ const L=(D.appr||[]).map(({i,kind})=>{const mine=(kind==='cancel'?i.cancel_by:i.correction_by)===me.id;return `<li><button data-go="welder" data-arg="${esc(i.welder_id)}">${esc(i.welder_id)} ${esc(i.welder_name)}</button>#${i.id} ${esc(i.classification)} ${esc(i.size)} mm, issued ${fmt(i.qty,i.unit)}<br>${kind==='cancel'?'Cancel this issue':'Correct return to '+fmt(i.correction_qty,i.unit)}: ${esc(kind==='cancel'?i.cancel_reason:i.correction_reason)}<br>`+(mine?'Waiting for someone else to approve':`<button data-a${kind==='cancel'?'cancel':'corr'}="${i.id}">Approve</button>`)+'</li>'}).join('');
+ return `${back}<h2>Approvals</h2><ul>${L||'<li>Nothing is waiting.</li>'}</ul>`;
+}
+const exportBar=()=>'<button data-export="1">Download Excel (all records)</button><p>For PDF, use your browser menu: Share or Print, then Save as PDF.</p>';
+async function fetchAll(t,cols,ord){
+ let out=[],from=0;
+ for(;;){const {data,error}=await sb.from(t).select(cols).order(ord).range(from,from+999);if(error)throw new Error(error.message);out=out.concat(data||[]);if(!data||data.length<1000)break;from+=1000}
+ return out;
+}
+function saveBlob(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+async function exportXlsx(){
+ try{
+  if(!window.XLSX)throw new Error('Excel tools need an internet connection the first time. Check your connection and try again.');
+  const q=(n,u)=>n==null?'':(u==='kg'?n/1000:n),T=a=>a?new Date(a).toLocaleString():'';
+  const prof=Object.fromEntries((await fetchAll('profiles','id,display_name','created_at')).map(x=>[x.id,x.display_name]));
+  const issues=(await fetchAll('issue_history','*','id')).map(i=>({No:i.id,Welder:i.welder_id,Name:i.welder_name,Project:i.project,Block:i.block,Location:i.location,Joint:i.joint,WPS:i.wps,Vessel:i.vessel,Main_code:i.main_code,Sub_code:i.sub_code,Shift:i.shift,Yard:i.yard,Type:i.type,Classification:i.classification,Filler_classification:i.filler,Size_mm:i.size,Batch:i.batch,Certificate_no:i.cert_no,Classification_no:i.cls_no,Unit:i.unit,Issued:q(i.qty,i.unit),Issue_time:T(i.issued_at),Issued_by:i.issued_by_name,Method:i.method,Returned:q(i.returned_qty,i.unit),Return_time:T(i.returned_at),Consumed:i.returned_at?q(i.qty-i.returned_qty,i.unit):'',Status:i.cancelled?'CANCELLED':i.returned_at?(i.corrected?'Returned (corrected)':'Returned'):'Open',Notes:[i.cancel_reason,i.correction_reason].filter(Boolean).join('; ')}));
+  const stock=(await fetchAll('batch_stock','*','id')).map(b=>({Type:b.type,Classification:b.classification,Size_mm:b.size,Batch:b.batch,Unit:b.unit,Received:q(b.qty,b.unit),Available:q(b.available,b.unit),Low_stock_level:q(b.min_qty,b.unit),Expiry:b.expiry,Certificate_no:b.cert_no,Classification_no:b.cls_no,Status:b.status}));
+  const oven=(await fetchAll('oven_sheet','*','id')).map(l=>({No:l.id,Kind:l.kind,Date:l.log_date,Oven:l.oven,Location:l.location,Shift:l.shift,Classification:l.classification,Brand:l.brand,Size_mm:l.size,Batch:l.batch,Loading:l.load_time,Temp_C:l.temp,In_range:l.in_range?'Yes':'NO',Start:l.start_time,End:l.end_time,Qty:q(l.qty,l.unit),Entered_by:l.entered_by_name,Checked_by:l.checked_by_name||''}));
+  const welders=(await fetchAll('welders','id,name,project,active,process,code,qualified,valid_until,issued_by,issuer_name,pno,fno,od,thk,pos,remarks','id')).map(w=>({ID:w.id,Name:w.name,Project:w.project,Active:w.active?'Yes':'No',Process:w.process,Code:w.code,Date_qualified:w.qualified,Valid_until:w.valid_until,Issued_by:w.issued_by,Approver:w.issuer_name,P_No:w.pno,F_No:w.fno,OD_NPS:w.od,Max_thickness:w.thk,Position:w.pos,Remarks:w.remarks}));
+  const audit=(await fetchAll('audit_log','*','id')).map(a=>({No:a.id,Time:T(a.at),User:prof[a.user_id]||'',Action:a.action,Details:a.details,Hash:a.hash}));
+  const wb=XLSX.utils.book_new(),add=(n,r)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r.length?r:[{Note:'No records'}]),n);
+  add('Issues and returns',issues);add('Stock',stock);add('Baking and holding',oven);add('Welders',welders);add('Audit trail',audit);
+  saveBlob(`welding-consumables-${today()}.xlsx`,XLSX.write(wb,{type:'array',bookType:'xlsx'}),'application/octet-stream');
+  msg='Excel file downloaded.';
+ }catch(x){msg='\u26a0 '+(x.message||x)}
+ render();scrollTo(0,0);
+}
+const ds=v=>v instanceof Date?v.toISOString().slice(0,10):String(v??'').trim();
+const importUi=k=>`<h3>Import from Excel</h3><label>Choose a .xlsx or .csv file<input type="file" accept=".xlsx,.csv" id="imp${k}"></label><button data-template="${k}">Download template</button><p>${k==='stock'?'Imported stock is added as accepted opening stock.':'Imported welders are added as active.'} Rows with problems are skipped and listed.</p>`;
+async function templateNow(kind){
+ try{
+  if(!window.XLSX)throw new Error('Excel tools need an internet connection the first time.');
+  const rows=kind==='welder'?[['ID','Name','Project','Process','Code','Date_qualified','Valid_until'],['0001','Sample Welder','P1','SMAW & FCAW','AWS D1.1','2026-08-13','2027-08-13']]:[['Type','Classification','Size_mm','Batch','Unit','Quantity','Expiry','Low_stock_level','Certificate_no','Classification_no'],['Electrode (SMAW)','E7018','3.2','LOT123','kg','100','2030-01-01','20','MTC-1','AWS A5.1 E7018']];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Template');
+  saveBlob(kind+'-template.xlsx',XLSX.write(wb,{type:'array',bookType:'xlsx'}),'application/octet-stream');msg='Template downloaded.';
+ }catch(x){msg='\u26a0 '+x.message}
+ render();
+}
+async function importFile(file,kind){
+ try{
+  if(!file)return;
+  if(!window.XLSX)throw new Error('Excel tools need an internet connection the first time.');
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  if(!rows.length)throw new Error('The file has no rows.');
+  const bad=[],send=[];
+  rows.forEach((r,n)=>{
+   const row=String(n+2);
+   if(kind==='welder')send.push({Row:row,ID:ds(r.ID),Name:ds(r.Name),Project:ds(r.Project),Process:ds(r.Process),Code:ds(r.Code),Date_qualified:ds(r.Date_qualified),Valid_until:ds(r.Valid_until)});
+   else{
+    const u=ds(r.Unit).toLowerCase(),q=base(ds(r.Quantity),u),m=base(ds(r.Low_stock_level)||'0',u),e=ds(r.Expiry);
+    if(!['kg','pcs'].includes(u)||!q||m===null||!/^\d{4}-\d\d-\d\d$/.test(e)||!ds(r.Batch)||!ds(r.Classification)||!ds(r.Size_mm))bad.push(`row ${row}: check Unit, Quantity, Batch, Classification, Size_mm and Expiry (YYYY-MM-DD)`);
+    else send.push({Row:row,Type:TYPES.includes(ds(r.Type))?ds(r.Type):'To be confirmed',Classification:ds(r.Classification),Size:ds(r.Size_mm).replace(/\s*mm$/i,''),Batch:ds(r.Batch),Unit:u,Qty:q,Min:m,Expiry:e,Certificate_no:ds(r.Certificate_no),Classification_no:ds(r.Classification_no)});
+   }
+  });
+  const out=send.length?await call(kind==='welder'?'import_welders':'import_stock',{p_rows:send}):{ok:0,skipped:[]},skip=[...bad,...(out.skipped||[])];
+  msg=`Imported ${out.ok}, skipped ${skip.length}.`+(skip.length?' '+skip.slice(0,5).join('; '):'');
+ }catch(x){msg='\u26a0 '+(x.message||'Import failed. Use the template.')}
+ await go(view);
+}
+async function backupNow(){
+ try{
+  const T=[['profiles','id,email,display_name,role,active,created_at','created_at'],['welders','*','id'],['batches','*','id'],['issues','*','id'],['returns','*','id'],['oven_logs','*','id'],['oven_checks','*','log_id'],['cancels','*','issue_id'],['cancel_approvals','*','issue_id'],['return_corrections','*','issue_id'],['correction_approvals','*','issue_id'],['audit_log','*','id'],['settings','*','key']],out={made_at:new Date().toISOString(),tables:{}};
+  for(const [t,c,o] of T)out.tables[t]=await fetchAll(t,c,o);
+  saveBlob(`welding-backup-${today()}.json`,JSON.stringify(out),'application/json');msg='Backup downloaded. Keep it private.';
+ }catch(x){msg='\u26a0 '+(x.message||x)}
+ render();scrollTo(0,0);
+}
+const certUi=b=>{
+ let h='';
+ if(b.has_cert)h+=D.certImg?.[b.id]?`<br><img src="${D.certImg[b.id]}" alt="Certificate" style="max-width:100%;background:#fff">`:`<button data-certview="${b.id}">View certificate image</button>`;
+ if(can('Admin','Welding Engineer','Storekeeper'))h+=`<details class="dd"><summary>Edit certificate details</summary><form data-act="binfo" data-batch="${b.id}"><select name="type">${TYPES.map(t=>`<option${t===b.type?' selected':''}>${t}</option>`).join('')}</select><input name="cert" value="${esc(b.cert_no||'')}" placeholder="Batch certificate no."><input name="cls" value="${esc(b.cls_no||'')}" placeholder="Classification no."><label>${b.has_cert?'Replace':'Add'} certificate photo<input name="img" type="file" accept="image/*"></label><button>Save</button></form></details>`;
+ return h;
+};
+function periodRange(p,d){
+ const x=new Date(d+'T00:00:00');let s,e;
+ if(p==='day'){s=x;e=new Date(x);e.setDate(e.getDate()+1)}
+ else if(p==='week'){s=new Date(x);s.setDate(s.getDate()-s.getDay());e=new Date(s);e.setDate(e.getDate()+7)}
+ else if(p==='month'){s=new Date(x.getFullYear(),x.getMonth(),1);e=new Date(x.getFullYear(),x.getMonth()+1,1)}
+ else{s=new Date(x.getFullYear(),0,1);e=new Date(x.getFullYear()+1,0,1)}
+ return [s.toISOString(),e.toISOString()];
+}
+async function loadRange(){
+ const [a,b]=periodRange(D.period,D.date),q=c=>sb.from('issue_history').select('*').gte(c,a).lt(c,b).eq('cancelled',false).order('id'),m=new Map();
+ [...((await q('issued_at')).data||[]),...((await q('returned_at')).data||[])].forEach(i=>m.set(i.id,i));
+ D.hist=[...m.values()];D.rng=[a,b];
+}
+const picker=()=>`<select id="pperiod" aria-label="Period">${['day','week','month','year'].map(p=>`<option value="${p}"${p===D.period?' selected':''}>By ${p}</option>`).join('')}</select><input id="pdate" type="date" value="${D.date}" aria-label="Date">${D.period==='week'?`<p>${new Date(D.rng[0]).toLocaleDateString('en-CA')} to ${new Date(new Date(D.rng[1]).getTime()-1).toLocaleDateString('en-CA')}</p>`:''}`;
+function vRegister(){
+ const L=D.hist||[];
+ const li=i=>`<li><button data-go="welder" data-arg="${esc(i.welder_id)}">${esc(i.welder_id)} ${esc(i.welder_name)}</button><strong>#${i.id}</strong> ${esc(i.classification)} ${esc(i.size)} mm, batch ${esc(i.batch)}, project ${esc(i.project)}<div class="half"><div><strong>Issued</strong><br>${fmt(i.qty,i.unit)}<br>${new Date(i.issued_at).toLocaleString()}<br>by ${esc(i.issued_by_name)}</div><div><strong>Returned</strong><br>`+(i.returned_at?`${fmt(i.returned_qty,i.unit)}<br>${new Date(i.returned_at).toLocaleString()}`:'Open')+'</div></div></li>';
+ return `${back}<h2>Issue / Return Register</h2>${exportBar()}${picker()}<h3>Issue and return (${L.length})</h3><ul>${L.map(li).join('')||'<li>No records.</li>'}</ul>`;
+}
+function vProject(){
+ const a=new Date(D.rng[0]),b=new Date(D.rng[1]),L=(D.hist||[]).filter(i=>new Date(i.issued_at)>=a&&new Date(i.issued_at)<b);
+ const agg=kf=>{const m={};for(const i of L){const k=kf(i)+'|'+i.unit,t=m[k]||={name:kf(i),unit:i.unit,iss:0,back:0,open:0,w:new Set()};t.iss+=i.qty;t.w.add(i.welder_id);if(i.returned_at)t.back+=i.returned_qty;else t.open++}return Object.values(m).sort((x,y)=>y.iss-x.iss)};
+ const table=(rows,bars)=>{const mx={};rows.forEach(t=>mx[t.unit]=Math.max(mx[t.unit]||0,t.iss));return rows.length?`<div class="sheet"><table><tr><th>Name</th><th>Welders</th><th>Issued</th><th>Returned</th><th>Consumed</th><th>Open</th>${bars?'<th>Comparison</th>':''}</tr>${rows.map(t=>`<tr><td>${esc(t.name)}</td><td>${t.w.size}</td><td>${fmt(t.iss,t.unit)}</td><td>${fmt(t.back,t.unit)}</td><td>${t.open?'-':fmt(t.iss-t.back,t.unit)}</td><td>${t.open}</td>${bars?`<td style="min-width:120px"><div style="background:var(--accent);height:12px;width:${Math.round(100*t.iss/mx[t.unit])}%"></div></td>`:''}</tr>`).join('')}</table></div>`:'<p>No records.</p>'};
+ return `${back}<h2>Project Reports</h2>${exportBar()}${picker()}<h3>Compare projects</h3>${table(agg(i=>String(i.project).toUpperCase()),1)}<h3>By project and block</h3>${table(agg(i=>String(i.project).toUpperCase()+' / block '+i.block),0)}<p>Stock is held for the whole yard, not split by project. Consumed shows once every issue in the row is returned.</p>`;
+}
+function vDaily(){
+ const L=D.hist||[],G={},day=a=>new Date(a).toLocaleDateString('en-CA'),tm=a=>new Date(a).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+ L.forEach(i=>{(G[[i.welder_id,i.classification,i.size,i.batch,i.unit].join('|')]||=[]).push(i)});
+ const uniq=(g,f)=>[...new Set(g.map(f).filter(Boolean))].join(', ')||'-';
+ const rows=Object.values(G).map(g=>{
+  const i=g[0],done=g.filter(x=>x.returned_at),open=g.length-done.length,iss=g.reduce((t,x)=>t+x.qty,0),back=done.reduce((t,x)=>t+x.returned_qty,0);
+  return `<tr><td><button data-go="welder" data-arg="${esc(i.welder_id)}">${esc(i.welder_id)}</button></td>`+[fmt(iss,i.unit),fmt(back,i.unit)+(open?`, ${open} open`:''),open?'-':fmt(iss-back,i.unit),i.classification,uniq(g,x=>x.filler),i.size,i.batch,i.cert_no||'-',i.cls_no||'-',i.type,uniq(g,x=>x.id),uniq(g,x=>x.vessel),uniq(g,x=>x.project),uniq(g,x=>x.joint),uniq(g,x=>x.wps),uniq(g,x=>x.main_code),uniq(g,x=>x.sub_code),uniq(g,x=>x.shift),uniq(g,x=>x.yard),uniq(g,x=>day(x.issued_at)+' '+tm(x.issued_at)),uniq(g,x=>x.returned_at&&day(x.returned_at)+' '+tm(x.returned_at))].map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>';
+ }).join('');
+ const T={};
+ L.forEach(i=>{const t=T[i.classification+' '+i.size+' mm|'+i.unit]||={n:i.classification+' '+i.size+' mm',u:i.unit,iss:0,back:0};if(day(i.issued_at)===D.date)t.iss+=i.qty;if(i.returned_at&&day(i.returned_at)===D.date)t.back+=i.returned_qty});
+ const head=['Welder','Issued','Returned','Consumed','Classification','Filler','Size mm','Lot','Cert no','Class no','Type','No','Vessel','Project','Joint','WPS','Main code','Sub code','Shift','Yard/Cont','Issue time','Return time'];
+ return `${back}<h2>Daily Summary</h2>${exportBar()}<input id="ddate" type="date" value="${D.date}" aria-label="Date"><p>${L.length} issues, ${L.filter(x=>!x.returned_at).length} not yet returned</p><ul>${Object.values(T).map(t=>`<li><strong>${esc(t.n)}</strong><br>Issued ${fmt(t.iss,t.u)}, returned ${fmt(t.back,t.u)}</li>`).join('')}</ul>`+(L.length?`<div class="sheet"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows}</table></div>`:'<p>No issues or returns on this date.</p>');
+}
+const vOpen=()=>{const L=(D.hist||[]).map(i=>`<li><button data-go="welder" data-arg="${esc(i.welder_id)}">${esc(i.welder_id)} ${esc(i.welder_name)}</button>#${i.id} ${esc(i.classification)} ${esc(i.size)} mm, ${fmt(i.qty,i.unit)}, batch ${esc(i.batch)}<br>Out ${((Date.now()-new Date(i.issued_at))/36e5).toFixed(1)} h${i.cancel_pending?', \u26a0 cancellation requested':''}${i.type==='Electrode (SMAW)'&&(Date.now()-new Date(i.issued_at))/36e5>4?', \u26a0 over 4 h, rebake or scrap':''}</li>`).join('');return `${back}<h2>Open Issues</h2><p>${(D.hist||[]).length} not yet returned. Check at shift end.</p><ul>${L||'<li>Nothing outstanding.</li>'}</ul>`};
+const vUsers=()=>`${back}<h2>Users</h2><ul>${(D.users||[]).map(u=>`<li><strong>${esc(u.display_name)}</strong> ${esc(u.email)}<form data-act="role" data-user="${u.id}"><select name="role">${ROLES.map(r=>`<option${r===u.role?' selected':''}>${r}</option>`).join('')}</select><select name="active"><option value="1"${u.active?' selected':''}>Active</option><option value="0"${u.active?'':' selected'}>Disabled</option></select><button>Save</button></form></li>`).join('')}</ul>`;
+const vAudit=()=>`${back}<h2>Audit trail</h2><p>Hash chain: ${D.ok===true?'intact':D.ok===false?'\u26a0 BROKEN':'unknown'}</p><ul>${(D.audit||[]).map(a=>`<li>${new Date(a.at).toLocaleString()}<br><strong>${esc(a.action)}</strong> ${esc(a.details)}</li>`).join('')}</ul>`;
+const V={register:vRegister,project:vProject,daily:vDaily,approvals:vApprovals,baking:()=>vOven('baking'),holding:()=>vOven('holding'),settings:vSettings,setup:vSetup,login:vLogin,pending:vPending,home:vHome,welders:vWelders,welder:vWelder,stock:vStock,open:vOpen,users:vUsers,audit:vAudit};
+function render(){$('#app').innerHTML=`<p role="status">${esc(msg)}</p>`+(V[view]?V[view]():'')}
+
+const ACT={
+ async binfo(f,v){const file=v.img;let img=null;if(file&&file.size)img=await shrink(file,1200);await call('update_batch_info',{p_id:Number(f.dataset.batch),p_type:v.type,p_cert:v.cert,p_cls:v.cls,p_image:img});msg='Certificate details saved.';D.certImg={};await go('stock')},
+ async corr(f,v){const i=(D.hist||[]).find(i=>String(i.id)===f.dataset.issue),q=i&&base(v.qty,i.unit);if(!i||q===null)throw new Error('Enter a valid quantity.');await call('request_return_correction',{p_issue:i.id,p_qty:q,p_reason:v.reason});msg='Correction sent for approval.';await go('welder',arg)},
+ async cancel(f,v){await call('request_cancel',{p_issue:Number(f.dataset.issue),p_reason:v.reason});msg='Cancellation sent for approval.';await go('welder',arg)},
+ async oven(f,v){const b=(D.batches||[]).find(b=>String(b.id)===v.batch),q=b&&base(v.qty,b.unit);if(!b||!q)throw new Error('Choose a batch and enter a valid quantity.');
+  await call('log_oven',{p_kind:view,p_oven:v.oven,p_location:v.location,p_shift:v.shift,p_batch:b.id,p_brand:v.brand,p_load:v.load,p_temp:Number(v.temp),p_start:v.start,p_end:v.end,p_qty:q});
+  const S=D.set||{},t=Number(v.temp),bad=t<Number(S[view+'_min'])||t>Number(S[view+'_max']);
+  msg=bad?`\u26a0 Saved, but ${t} \u00b0C is outside ${S[view+'_min']}-${S[view+'_max']} \u00b0C. Inform the Welding Engineer.`:'Entry saved.';await go(view)},
+ async settings(f,v){for(const k of Object.keys(v))if(String(D.set?.[k]??'')!==String(v[k]))await call('set_setting',{p_key:k,p_value:String(v[k])});msg='Settings saved.';D.set=null;await go('settings')},
+ async setup(f,v){localStorage.setItem('wccs-cfg',JSON.stringify({u:v.u.trim(),k:v.k.trim()}));await boot()},
+ async login(f,v){const {error}=await sb.auth.signInWithPassword({email:v.email.trim(),password:v.password});if(error)throw error;msg='';await enter()},
+ async signup(f,v){if(v.password.length<8)throw new Error('Use a password of 8 or more characters.');const {data,error}=await sb.auth.signUp({email:v.email.trim(),password:v.password,options:{data:{name:v.name.trim()}}});if(error)throw error;if(!data.session){signup=false;msg='Account created. Confirm your email, then sign in.';return render()}msg='';await enter()},
+ async addwelder(f,v){await call('add_welder',{p_id:v.id,p_name:v.name,p_project:v.project});msg='Welder added.';await go('welder',v.id.trim().toUpperCase())},
+ async qual(f,v){await call('save_card',{p_id:arg,p_process:v.process,p_code:v.code,p_qualified:v.qualified||null,p_valid:v.valid||null,p_issued_by:v.issued_by,p_issuer_name:v.issuer_name,p_pno:v.pno,p_fno:v.fno,p_od:v.od,p_thk:v.thk,p_pos:v.pos,p_remarks:v.remarks});await call('set_welder_active',{p_id:arg,p_active:v.active==='1'});msg='Saved.';await go('welder',arg)},
+ async receive(f,v){const q=base(v.qty,v.unit),m=base(v.min||'0',v.unit);if(!q||m===null)throw new Error('Enter valid quantities.');await call('receive_batch',{p_type:v.type,p_class:v.classification,p_size:v.size.replace(/\s*mm$/i,''),p_batch:v.batch,p_unit:v.unit,p_qty:q,p_min:m,p_expiry:v.expiry,p_cert:v.cert,p_cls:v.cls});msg='Stock received. It stays in quarantine until accepted.';await go('stock')},
+ async issue(f,v){const b=(D.batches||[]).find(b=>String(b.id)===v.stock),q=b&&base(v.qty,b.unit);if(!b||!q)throw new Error('Choose a batch and enter a valid quantity.');await call('issue_electrode',{p_key:v.key,p_welder:arg,p_batch:b.id,p_project:v.project,p_block:v.block,p_location:v.location,p_joint:v.joint,p_wps:v.wps,p_vessel:v.vessel,p_main:v.main,p_sub:v.sub,p_shift:v.shift,p_yard:v.yard,p_filler:v.filler,p_qty:q,p_method:idMethod});msg='Issued.';await go('welder',arg)},
+ async return(f,v){const i=(D.hist||[]).find(i=>String(i.id)===f.dataset.issue),q=i&&base(v.unused,i.unit);if(q===null||!i)throw new Error('Enter a valid quantity.');await call('return_issue',{p_issue:i.id,p_qty:q,p_restock:v.fate==='1',p_method:idMethod});msg='Return recorded.';await go('welder',arg)},
+ async role(f,v){await call('admin_set_role',{p_user:f.dataset.user,p_role:v.role,p_active:v.active==='1'});msg='Saved.';await go('users')}
+};
+document.addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,a=f.dataset.act;if(!a||busy)return;
+ busy=true;msg='';
+ try{await ACT[a](f,fd(f))}catch(x){msg='\u26a0 '+(x.message||x);render();scrollTo(0,0)}
+ busy=false;
+});
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.go){msg='';if(['baking','holding','daily','register','project'].includes(t.dataset.go))D.date=today();if(t.dataset.go==='welder')idMethod='Manual';return go(t.dataset.go,t.dataset.arg||'')}
+ if(t.dataset.out){await sb.auth.signOut();me=null;view='login';msg='';return render()}
+ if(t.dataset.signup){signup=!signup;msg='';return render()}
+ if(t.dataset.copy||t.dataset.share){
+  const text=t.dataset.copy?SQL:location.origin+location.pathname+'#u='+encodeURIComponent(cfg().u)+'&k='+encodeURIComponent(cfg().k);
+  try{await navigator.clipboard.writeText(text);msg=t.dataset.copy?'Setup SQL copied.':'Setup link copied. Send it to your team.'}catch(x){msg='Could not copy automatically. '+(t.dataset.copy?'Select the text in the box and copy it.':'')}
+  return render();
+ }
+ if(t.dataset.certview){try{const r=await sb.from('batches').select('cert_image').eq('id',Number(t.dataset.certview)).single();(D.certImg||={})[t.dataset.certview]=r.data.cert_image}catch(x){msg='\u26a0 '+x.message}return render()}
+ if(t.dataset.template)return templateNow(t.dataset.template);
+ if(t.dataset.backup)return backupNow();
+ if(t.dataset.export){await exportXlsx();return}
+ if(t.dataset.check){try{await call('check_oven',{p_log:Number(t.dataset.check)});msg='Checked.'}catch(x){msg='\u26a0 '+x.message}return go(view)}
+ if(t.dataset.acorr){try{await call('approve_return_correction',{p_issue:Number(t.dataset.acorr)});msg='Return corrected.'}catch(x){msg='\u26a0 '+x.message}return go(view,arg)}
+ if(t.dataset.acancel){try{await call('approve_cancel',{p_issue:Number(t.dataset.acancel)});msg='Issue cancelled. Stock restored.'}catch(x){msg='\u26a0 '+x.message}return go(view,arg)}
+ if(t.dataset.review){try{await call('review_batch',{p_id:Number(t.dataset.review),p_accept:!!t.dataset.yes});msg='Done.'}catch(x){msg='\u26a0 '+x.message}return go('stock')}
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){if(e.target.value.length===1)qStart=Date.now();D.q=e.target.value;$('#res').innerHTML=welderRows(e.target.value)}});
+document.addEventListener('change',e=>{
+ if(e.target.id==='impwelder'||e.target.id==='impstock'){importFile(e.target.files[0],e.target.id==='impwelder'?'welder':'stock');return}
+ if(e.target.id==='photo'||e.target.id==='sign'){setImage(e.target.id,e.target.files[0]);return}
+ if(e.target.id==='pperiod'){D.period=e.target.value;return go(view)}
+ if(e.target.id==='pdate'&&e.target.value){D.date=e.target.value;return go(view)}
+ if((e.target.id==='odate'||e.target.id==='ddate')&&e.target.value){D.date=e.target.value;return go(view)}
+ if(e.target.name==='stock'&&e.target.form?.elements.filler){
+  const o=e.target.selectedOptions[0],el=e.target.form.elements.filler,v=((o?.dataset.cls||'').match(/E\d{2,3}[A-Z0-9-]*/i)||[o?.dataset.cls||''])[0].toUpperCase();
+  if(!el.value||el.value===el.dataset.auto){el.value=v;el.dataset.auto=v}
+ }
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&e.target.id==='q'&&e.target.value.trim()){
+  e.preventDefault();const id=e.target.value.trim().toUpperCase(),w=(D.welders||[]).find(w=>w.id===id);
+  if(w){idMethod=(Date.now()-qStart)/id.length<50?'Barcode':'Manual';msg='';go('welder',w.id)}else{msg='\u26a0 Invalid barcode or welder not registered: '+id;render()}
+ }
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sb&&me&&['home','stock','open','welder'].includes(view))go(view,arg)});
+boot();
+</script></body></html>
