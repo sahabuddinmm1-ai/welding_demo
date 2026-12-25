@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Welding Consumable Control, review demo</title>
+<meta name="claude:search" content="A review demo of a welding consumable control app for shipyards. Choose a role such as Admin or Storekeeper, then issue and return electrodes and wire, check baking and holding sheets, view welder ID cards and reports. Uses sample data kept on the device.">
+<style>
+:root{color-scheme:light dark;--bg:#eef1f3;--fg:#17232b;--card:#fff;--line:#b9c4cc;--accent:#0b5c73;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#11191e;--fg:#e5ecf0;--card:#1a252c;--line:#3b4b55;--accent:#5cc0d8;--on:#11191e}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+header{border-bottom:6px solid var(--accent);padding:14px 16px;font-weight:700}
+main{max-width:560px;margin:auto;padding:16px}
+input,select,button,textarea{box-sizing:border-box;width:100%;font:inherit;padding:12px;margin:5px 0;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+button{background:var(--accent);color:var(--on);border:0;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.12)}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+li{border-bottom:1px solid var(--line);padding:8px 0;font-size:14px;overflow-wrap:anywhere}ul{list-style:none;padding:0}
+.menu,.dash{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.menu button{min-height:72px;margin:0}
+.dc{background:var(--card);color:var(--fg);border:1px solid var(--line);text-align:left;min-height:78px;margin:0}.dc b{display:block;font-size:26px}.dc.bad{border:2px solid #c0392b}
+table{border-collapse:collapse;font-size:13px;white-space:nowrap}th,td{border:1px solid var(--line);padding:6px 8px}th{background:var(--accent);color:var(--on)}.sheet{overflow-x:auto}td button{padding:6px 10px;margin:0}
+.half{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.half>div{border:1px solid var(--line);border-radius:6px;padding:8px}
+.wcard{container-type:inline-size;background:#f4f7fb;color:#111;border-radius:10px;overflow:hidden;border:1px solid #1d3f6e;margin:0 0 8px;max-width:900px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wc-head{display:flex;align-items:center;justify-content:space-between;gap:2cqw;padding:2cqw 2.6cqw;background:linear-gradient(100deg,#0f2747,#1d4272);border-bottom:.9cqw solid #d4a62a;color:#fff}
+.wc-co{font-weight:700;font-size:2.4cqw;letter-spacing:.05em;line-height:1.2;max-width:45%}.wc-title{text-align:right}.wc-title b{display:block;font-size:3.6cqw;letter-spacing:.04em;line-height:1.1}.wc-title span{display:block;color:#e3b93c;font-size:1.7cqw;font-weight:700;letter-spacing:.04em}
+.wc-body{display:flex;gap:2.4cqw;padding:2.4cqw}.wc-left{flex:0 0 41%;min-width:0}.wc-right{flex:1;min-width:0}
+.wc-top{display:flex;gap:1.8cqw;align-items:flex-start}
+.wc-photo{flex:0 0 15cqw;border:.4cqw solid #1d3f6e;border-radius:1cqw;overflow:hidden;background:#fff;text-align:center}
+.wc-photo img{display:block;width:100%;height:19cqw;object-fit:cover}.wc-photo em{display:block;padding:7cqw 0;font-size:1.5cqw;color:#666;font-style:normal}
+.wc-photo span{display:block;background:#1d3f6e;color:#fff;font-weight:700;font-size:1.6cqw;padding:.5cqw}
+.wc-fields{flex:1;min-width:0}.wc-top+.wc-fields{margin-top:1.2cqw}
+.wc-f{border-bottom:.2cqw solid #b8c3d4;padding:.5cqw 0}.wc-f small{display:block;color:#1d3f6e;font-weight:600;font-size:1.5cqw}.wc-f b{display:block;font-size:2.2cqw;overflow-wrap:anywhere;line-height:1.25}
+.wc-sig{height:5cqw;max-width:100%}
+.wc-t{width:100%;border-collapse:collapse;font-size:1.6cqw;text-align:center;white-space:normal}.wc-t th{background:#1d3f6e;color:#fff;padding:1cqw .6cqw;border:.2cqw solid #fff}.wc-t td{background:#fff;color:#111;padding:1.4cqw .6cqw;border:.2cqw solid #1d3f6e;overflow-wrap:anywhere}.wc-t .l{text-align:left;font-weight:600}
+.wc-foot{margin-top:1.4cqw;background:#1d3f6e;color:#fff;border-radius:.8cqw;padding:1.2cqw 1.6cqw;font-size:1.7cqw;line-height:1.5}.wc-foot small{display:block;color:#cfd8e6;font-size:1.4cqw}
+.dd{margin:10px 0}input[type=file]{max-width:480px}
+@media print{header,button,select,input,label,textarea,summary{display:none!important}body{background:#fff;color:#000}main{max-width:none!important;overflow:visible}.sheet{overflow:visible}table{font-size:10px}}
+details{margin:10px 0}summary{background:var(--accent);color:var(--on);padding:12px;border-radius:6px;font-weight:600;cursor:pointer;list-style:none}
+@media(min-width:640px){main{max-width:860px}.menu{grid-template-columns:repeat(3,1fr)}.dash{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:960px){main{max-width:1120px}.menu{grid-template-columns:repeat(4,1fr)}form[data-act=issue],form[data-act=receive]{display:grid;grid-template-columns:repeat(2,1fr);column-gap:14px}form button{grid-column:1/-1}}
+</style></head><body><header>Welding Consumable Control, review demo</header><main id="app"></main>
+<script>
+(()=>{
+const KEY='wccs-demo-state-v1',H=36e5,DAY=864e5;
+const ymd=t=>new Date(t).toLocaleDateString('en-CA'),iso=t=>new Date(t).toISOString();
+const fq=(q,u)=>(u==='kg'?q/1000:q)+' '+u;
+function seed(){
+ const n=Date.now(),ago=h=>iso(n-h*H),t0=new Date().setHours(0,0,0,0),tday=h=>iso(Math.max(t0+60000,n-h*H));
+ const U=[['u1','admin@demo.com','Demo Admin','Admin'],['u2','store@demo.com','Demo Storekeeper','Storekeeper'],['u3','eng@demo.com','Demo Engineer','Welding Engineer'],['u4','sup@demo.com','Demo Supervisor','Supervisor'],['u5','audit@demo.com','Demo Auditor','Auditor']];
+ const W=(id,name,project,extra={})=>({id,name,project,active:true,process:null,code:null,qualified:null,valid_until:null,issued_by:'QC Inspector',issuer_name:'Demo Approver',pno:'-',fno:'F1 thr. F4',od:'NPS >= 4 in',thk:'5 mm - Unlimited',pos:'All',remarks:'* Base metal thickness',...extra});
+ const B=(id,type,classification,size,batch,unit,qty,min_qty,expiry,cert_no,cls_no,status='Accepted')=>({id,type,classification,size,batch,unit,qty,min_qty,expiry,cert_no,cls_no,status});
+ const I=(id,welder_id,batch_id,qty,h,o={})=>({id,request_key:'k'+id,welder_id,batch_id,project:o.project||'P84',block:o.block||'24P',location:o.location||'Port leg erection joint',joint:o.joint||'J-'+id,wps:o.wps||'WPS-001',vessel:'VESSEL-A',main_code:'JGN012',sub_code:'1000',shift:o.shift||'DS',yard:'Yard',filler:o.filler||'E7018',qty,method:o.method||'Manual',issued_by:'u2',issued_at:o.at||ago(h)});
+ const S={session:null,
+  users:U.map(([id,email])=>({id,email,password:'demo1234'})),
+  profiles:U.map(([id,email,display_name,role],i)=>({id,email,display_name,role,active:true,created_at:ago(240-i)})),
+  settings:[['baking_min','340'],['baking_max','360'],['holding_min','140'],['holding_max','160'],['exposure_hours','4'],['enforce_baking','true'],['admin_can_issue','true'],['card_company','DEMO SHIPYARD'],['card_form_no','FORM-0001'],['card_rev','0'],['card_form_date','01-Jan-2026'],['card_note','Sample data for review only']].map(([key,value])=>({key,value})),
+  welders:[W('1001','Ahmed Khan','P84',{process:'SMAW & FCAW',code:'AWS D1.1',qualified:'2026-08-13',valid_until:'2027-08-13'}),W('1002','Rafiq Islam','P84',{process:'SMAW',code:'AWS D1.1',qualified:'2026-06-01',valid_until:'2027-06-01'}),W('1003','Joseph Mathew','P85',{process:'FCAW',code:'AWS D1.1',qualified:'2026-07-10',valid_until:'2027-07-10'}),W('1004','Karim Uddin','P85',{process:'SAW',code:'AWS D1.1',qualified:'2026-05-05',valid_until:'2027-05-05'}),W('1005','Expired Example','P84',{process:'SMAW',code:'AWS D1.1',qualified:'2025-01-01',valid_until:'2026-01-01'}),W('1006','Inactive Example','P84',{active:false,process:'SMAW'})],
+  batches:[B(1,'Electrode (SMAW)','ESAB OK 48.04','3.2','DEMO-E7018-01','kg',100000,10000,'2030-01-01','MTC-1001','AWS A5.1 E7018'),B(2,'Electrode (SMAW)','ESAB OK 53.16','2.6','DEMO-E7016-01','kg',50000,5000,'2030-01-01','MTC-1002','AWS A5.1 E7016'),B(3,'FCAW wire','HYUNDAI SUPERCORED 71H','1.2','DEMO-71H-01','kg',500000,50000,'2030-06-01','MTC-1003','AWS A5.20 E71T-1C'),B(4,'Metal-cored wire','HYUNDAI SF-70MX','1.2','DEMO-70MX-01','kg',300000,30000,'2030-06-01','MTC-1004','AWS A5.18 E70C-6M'),B(5,'SAW wire','OE-SD3','3.2','DEMO-SD3-01','kg',200000,20000,'2030-06-01','MTC-1005','AWS A5.17 EH12K'),B(6,'Gouging carbon','CARBON GOUGING ROD','8','DEMO-CARBON-01','pcs',500,100,'2031-01-01',null,null),B(7,'Electrode (SMAW)','ESAB OK 55.00','4.0','DEMO-NEW-02','kg',20000,5000,'2030-01-01','MTC-1007','AWS A5.5 E7018-1','Quarantine'),B(8,'FCAW wire','OLD STOCK WIRE','1.2','DEMO-OLD-01','kg',40000,5000,'2025-12-01','MTC-0900','AWS A5.20 E71T-1C'),B(9,'Electrode (SMAW)','ESAB OK 46.00','2.5','DEMO-E6013-01','kg',5000,8000,'2030-01-01','MTC-1009','AWS A5.1 E6013')],
+  issues:[I(1,'1001',3,15000,50,{filler:'E71T-1C'}),I(2,'1002',1,5000,26),I(3,'1003',4,8000,27,{filler:'E70C-6M',project:'P85',block:'30S'}),I(4,'1001',1,6000,5),I(5,'1004',5,12000,1,{filler:'EH12K',project:'P85',block:'30S',at:tday(1)}),I(6,'1002',3,4000,2,{filler:'E71T-1C',at:tday(2)}),I(7,'1003',6,20,1,{filler:'CARBON',project:'P85',block:'30S',at:tday(1)})],
+  returns:[{issue_id:1,qty:3000,restock:true,returned_at:ago(42)},{issue_id:2,qty:1500,restock:false,returned_at:ago(18)},{issue_id:3,qty:2000,restock:true,returned_at:ago(19)},{issue_id:6,qty:500,restock:true,returned_at:iso(Math.min(n,Math.max(t0+60000,n-2*H)+30*60000))}],
+  ovens:[{id:1,kind:'baking',log_date:ymd(n),oven:'B-01',location:'Electrode store',shift:'DS',batch_id:1,brand:'ESAB',load_time:'07:30',temp:350,start_time:'07:45',end_time:'09:00',qty:100000,in_range:true,entered_by:'u2',entered_at:ago(6)},{id:2,kind:'holding',log_date:ymd(n),oven:'H-01',location:'Electrode store',shift:'DS',batch_id:1,brand:'ESAB',load_time:'09:10',temp:150,start_time:'09:10',end_time:'17:00',qty:60000,in_range:true,entered_by:'u2',entered_at:ago(5.8)},{id:3,kind:'baking',log_date:ymd(n),oven:'B-01',location:'Electrode store',shift:'DS',batch_id:2,brand:'ESAB',load_time:'10:00',temp:400,start_time:'10:10',end_time:'11:20',qty:50000,in_range:false,entered_by:'u2',entered_at:ago(4)}],
+  checks:[{log_id:1,by:'u3'}],cancels:[{issue_id:7,reason:'Issued to the wrong welder',by:'u2'}],capprovals:[],corrs:[{issue_id:6,qty:800,reason:'Scale reading was wrong',by:'u2'}],corrapp:[],
+  audit:[]};
+ const acts=[['BATCH_RECEIVED','demo lots received',200],['BATCH_ACCEPTED','lots 1 to 6 accepted',190],['WELDER_ADDED','welders 1001 to 1006',180],['ISSUED','issue 1, welder 1001',50],['RETURNED','issue 1, qty 3000',42],['OVEN_BAKING','log 1, oven B-01, 350 C',6],['OVEN_CHECKED','log 1',5],['CANCEL_REQUESTED','issue 7: Issued to the wrong welder',0.5]];
+ acts.forEach(([action,details,h],i)=>S.audit.push({id:i+1,at:ago(h),user_id:'u2',action,details,hash:'demo'+i}));
+ return S;
+}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S=S||seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const me=()=>S.profiles.find(p=>p.id===S.session?.id);
+const role=()=>me()?.role;
+const need=(...r)=>{if(!r.includes(role()))throw new Error('Your role cannot do this.')};
+const st=k=>S.settings.find(x=>x.key===k)?.value;
+const issuer=()=>{if(role()==='Storekeeper')return;if(role()==='Admin'&&st('admin_can_issue')==='true')return;throw new Error('Your role cannot do this.')};
+const log=(a,d)=>{S.audit.push({id:S.audit.length+1,at:new Date().toISOString(),user_id:S.session?.id,action:a,details:String(d),hash:'demo'+S.audit.length})};
+const isC=i=>S.capprovals.some(a=>a.issue_id===i.id);
+const effQty=r=>{const c=S.corrs.find(c=>c.issue_id===r.issue_id);return c&&S.corrapp.some(a=>a.issue_id===r.issue_id)?c.qty:r.qty};
+const avail=b=>b.qty-S.issues.filter(i=>i.batch_id===b.id&&!isC(i)).reduce((t,i)=>t+i.qty,0)+S.returns.filter(r=>r.restock&&!isC(S.issues.find(i=>i.id===r.issue_id))&&S.issues.find(i=>i.id===r.issue_id).batch_id===b.id).reduce((t,r)=>t+effQty(r),0);
+const prof=id=>S.profiles.find(p=>p.id===id)?.display_name;
+function tables(){return {
+ profiles:S.profiles,welders:S.welders,batches:S.batches,issues:S.issues,returns:S.returns,oven_checks:S.checks,cancels:S.cancels,cancel_approvals:S.capprovals,return_corrections:S.corrs,correction_approvals:S.corrapp,audit_log:S.audit,settings:S.settings,
+ oven_logs:S.ovens.map(o=>({kind:o.kind,batch_id:o.batch_id,qty:o.qty,in_range:o.in_range})),
+ oven_sheet:S.ovens.map(o=>{const b=S.batches.find(b=>b.id===o.batch_id),c=S.checks.find(c=>c.log_id===o.id);return {...o,classification:b.classification,size:b.size,batch:b.batch,unit:b.unit,entered_by_name:prof(o.entered_by),checked_by:c?.by,checked_by_name:c?prof(c.by):null}}),
+ batch_stock:S.batches.map(b=>({...b,has_cert:!!b.cert_image,available:avail(b)})),
+ issue_history:S.issues.map(i=>{const b=S.batches.find(b=>b.id===i.batch_id),r=S.returns.find(r=>r.issue_id===i.id),w=S.welders.find(w=>w.id===i.welder_id),c=S.cancels.find(c=>c.issue_id===i.id),rc=S.corrs.find(c=>c.issue_id===i.id),ca=S.corrapp.some(a=>a.issue_id===i.id);
+  return {...i,welder_name:w.name,issued_by_name:prof(i.issued_by),type:b.type,cert_no:b.cert_no,cls_no:b.cls_no,classification:b.classification,size:b.size,batch:b.batch,unit:b.unit,returned_qty:r?effQty(r):undefined,restock:r?.restock,returned_at:r?.returned_at,cancelled:isC(i),cancel_pending:!!c&&!isC(i),cancel_reason:c?.reason,cancel_by:c?.by,corrected:!!r&&ca,correction_pending:!!r&&!!rc&&!ca,correction_qty:rc?.qty,correction_reason:rc?.reason,correction_by:rc?.by}})
+}}
+function builder(name){
+ let rows=clone(tables()[name]||[]),opts={},one=false;
+ const q={select(c,o){opts=o||{};return q},eq(c,v){rows=rows.filter(r=>r[c]===v);return q},is(c,v){rows=rows.filter(r=>r[c]==null);return q},gte(c,v){rows=rows.filter(r=>r[c]!=null&&r[c]>=v);return q},lt(c,v){rows=rows.filter(r=>r[c]!=null&&r[c]<v);return q},order(c,o){const asc=!o||o.ascending!==false;rows.sort((a,b)=>(a[c]>b[c]?1:a[c]<b[c]?-1:0)*(asc?1:-1));return q},limit(n){rows=rows.slice(0,n);return q},range(a,b){rows=rows.slice(a,b+1);return q},single(){one=true;return q},
+ then(res,rej){const out=opts.head?{data:null,count:rows.length,error:null}:one?{data:rows[0]||null,error:rows[0]?null:{message:'none'}}:{data:rows,count:rows.length,error:null};return Promise.resolve(out).then(res,rej)}};
+ return q;
+}
+const NEED={'Electrode (SMAW)':'SMAW','FCAW wire':'FCAW','Metal-cored wire':'FCAW','SAW wire':'SAW','SAW flux':'SAW'};
+const rpc={
+ admin_set_role(a){need('Admin');if(a.p_user===S.session.id)throw new Error('You cannot change your own role.');const p=S.profiles.find(p=>p.id===a.p_user);p.role=a.p_role;p.active=a.p_active;log('ROLE_SET',p.display_name+' -> '+a.p_role)},
+ add_welder(a){need('Admin','Welding Engineer');const id=(a.p_id||'').trim().toUpperCase();if(!id||!a.p_name||!a.p_project)throw new Error('Fill in the welder ID, name and project.');if(S.welders.some(w=>w.id===id))throw new Error('Welder ID '+id+' is already registered.');S.welders.push({id,name:a.p_name.trim(),project:a.p_project.trim().toUpperCase(),active:true});log('WELDER_ADDED',id)},
+ save_card(a){need('Admin','Welding Engineer');const w=S.welders.find(w=>w.id===a.p_id);if(!w)throw new Error('Welder not found.');Object.assign(w,{process:a.p_process||null,code:a.p_code||null,qualified:a.p_qualified,valid_until:a.p_valid,issued_by:a.p_issued_by,issuer_name:a.p_issuer_name,pno:a.p_pno,fno:a.p_fno,od:a.p_od,thk:a.p_thk,pos:a.p_pos,remarks:a.p_remarks});log('WELDER_CARD',a.p_id)},
+ set_welder_active(a){need('Admin','Welding Engineer');S.welders.find(w=>w.id===a.p_id).active=a.p_active;log('WELDER_ACTIVE',a.p_id+' -> '+a.p_active)},
+ set_welder_images(a){need('Admin','Welding Engineer');const w=S.welders.find(w=>w.id===a.p_id);if(a.p_photo)w.photo=a.p_photo;if(a.p_sign)w.sign=a.p_sign;log('WELDER_IMAGE',a.p_id)},
+ receive_batch(a){need('Admin','Storekeeper');if(!a.p_qty||a.p_qty<=0||!a.p_batch||!a.p_class||!a.p_size||!a.p_expiry)throw new Error('Fill in classification, size, batch, expiry and a quantity above zero.');const bn=a.p_batch.trim().toUpperCase();if(S.batches.some(b=>b.batch===bn&&b.classification===a.p_class.trim().toUpperCase()&&b.size===a.p_size.trim()))throw new Error('That batch is already in stock.');const id=S.batches.length+1;S.batches.push({id,type:a.p_type,classification:a.p_class.trim().toUpperCase(),size:a.p_size.trim(),batch:bn,unit:a.p_unit,qty:a.p_qty,min_qty:a.p_min||0,expiry:a.p_expiry,cert_no:a.p_cert||null,cls_no:a.p_cls||null,status:'Quarantine'});log('BATCH_RECEIVED','batch '+bn+', qty '+a.p_qty);return id},
+ review_batch(a){need('Admin','Welding Engineer');const b=S.batches.find(b=>b.id===a.p_id);if(!b||b.status!=='Quarantine')throw new Error('Batch is not waiting for acceptance.');b.status=a.p_accept?'Accepted':'Rejected';log(a.p_accept?'BATCH_ACCEPTED':'BATCH_REJECTED',b.batch)},
+ update_batch_info(a){need('Admin','Welding Engineer','Storekeeper');const b=S.batches.find(b=>b.id===a.p_id);b.type=a.p_type;b.cert_no=a.p_cert||null;b.cls_no=a.p_cls||null;if(a.p_image)b.cert_image=a.p_image;log('BATCH_INFO',b.batch)},
+ issue_electrode(a){issuer();const ex=S.issues.find(i=>i.request_key===a.p_key);if(ex)return ex.id;
+  if(!a.p_qty||a.p_qty<=0)throw new Error('Enter a quantity above zero.');
+  if(![a.p_project,a.p_block,a.p_location,a.p_joint,a.p_wps,a.p_filler].every(x=>x&&x.trim()))throw new Error('Fill in project, block, location, joint, WPS and filler classification.');
+  const w=S.welders.find(w=>w.id===a.p_welder),b=S.batches.find(b=>b.id===a.p_batch);
+  if(!w||!w.active)throw new Error('Welder is not registered or is inactive.');
+  if(w.valid_until&&w.valid_until<ymd(Date.now()))throw new Error('Qualification of '+w.id+' expired on '+w.valid_until+'.');
+  if(!b)throw new Error('Batch not found.');if(b.status!=='Accepted')throw new Error('Batch is '+b.status.toLowerCase()+', not accepted.');
+  if(b.expiry<ymd(Date.now()))throw new Error('Batch expired on '+b.expiry+'.');
+  const need_=NEED[b.type];if(need_&&w.process&&!w.process.toUpperCase().includes(need_))throw new Error(w.id+' is qualified for '+w.process+', not '+need_+'.');
+  const av=avail(b);if(a.p_qty>av)throw new Error('Only '+fq(av,b.unit)+' available in this batch.');
+  if(b.type==='Electrode (SMAW)'&&st('enforce_baking')==='true'){
+   if(!S.ovens.some(o=>o.kind==='baking'&&o.batch_id===b.id&&o.in_range))throw new Error('Batch '+b.batch+' has no baking record within the set temperature range.');
+   const held=S.ovens.filter(o=>o.kind==='holding'&&o.batch_id===b.id&&o.in_range).reduce((t,o)=>t+o.qty,0),c=Math.max(0,Math.min(av,held-(b.qty-av)));
+   if(a.p_qty>c)throw new Error('Only '+fq(c,b.unit)+' of this batch is in the holding oven.');
+  }
+  const id=Math.max(0,...S.issues.map(i=>i.id))+1;
+  S.issues.push({id,request_key:a.p_key,welder_id:w.id,batch_id:b.id,project:a.p_project.trim(),block:a.p_block.trim(),location:a.p_location.trim(),joint:a.p_joint.trim(),wps:a.p_wps.trim(),vessel:a.p_vessel,main_code:a.p_main,sub_code:a.p_sub,shift:a.p_shift,yard:a.p_yard,filler:a.p_filler.trim().toUpperCase(),qty:a.p_qty,method:a.p_method==='Barcode'?'Barcode':'Manual',issued_by:S.session.id,issued_at:new Date().toISOString()});
+  log('ISSUED','issue '+id+', welder '+w.id+', batch '+b.batch+', qty '+a.p_qty);return id},
+ return_issue(a){issuer();const i=S.issues.find(i=>i.id===a.p_issue);if(!i)throw new Error('Issue not found.');if(isC(i))throw new Error('This issue was cancelled.');if(S.returns.some(r=>r.issue_id===i.id))throw new Error('This issue already has a return.');
+  if(a.p_qty==null||a.p_qty<0||a.p_qty>i.qty)throw new Error('Returned quantity must be between 0 and the issued amount.');
+  const b=S.batches.find(b=>b.id===i.batch_id);
+  if(a.p_restock&&a.p_qty>0&&b.type==='Electrode (SMAW)'&&Date.now()-new Date(i.issued_at)>Number(st('exposure_hours'))*H)throw new Error('Out for more than '+st('exposure_hours')+' hours: choose rebake or scrap, not back to stock.');
+  S.returns.push({issue_id:i.id,qty:a.p_qty,restock:a.p_restock,returned_at:new Date().toISOString()});log('RETURNED','issue '+i.id+', qty '+a.p_qty);return 1},
+ request_cancel(a){issuer();if(!a.p_reason||!a.p_reason.trim())throw new Error('Give a reason.');if(S.returns.some(r=>r.issue_id===a.p_issue))throw new Error('This issue already has a return. Request a return correction instead.');if(S.cancels.some(c=>c.issue_id===a.p_issue))throw new Error('A cancellation was already requested.');S.cancels.push({issue_id:a.p_issue,reason:a.p_reason.trim(),by:S.session.id});log('CANCEL_REQUESTED','issue '+a.p_issue+': '+a.p_reason)},
+ approve_cancel(a){need('Admin','Welding Engineer','Supervisor');const c=S.cancels.find(c=>c.issue_id===a.p_issue);if(!c)throw new Error('No cancellation was requested.');if(c.by===S.session.id)throw new Error('You cannot approve your own request.');if(S.capprovals.some(x=>x.issue_id===a.p_issue))throw new Error('Already approved.');S.capprovals.push({issue_id:a.p_issue});log('CANCEL_APPROVED','issue '+a.p_issue)},
+ request_return_correction(a){issuer();const i=S.issues.find(i=>i.id===a.p_issue);if(!a.p_reason||!a.p_reason.trim())throw new Error('Give a reason.');if(!S.returns.some(r=>r.issue_id===i.id))throw new Error('This issue has no return to correct.');if(a.p_qty<0||a.p_qty>i.qty)throw new Error('Quantity must be between 0 and the issued amount.');if(S.corrs.some(c=>c.issue_id===i.id))throw new Error('A correction was already requested.');S.corrs.push({issue_id:i.id,qty:a.p_qty,reason:a.p_reason.trim(),by:S.session.id});log('CORRECTION_REQUESTED','issue '+i.id+': '+a.p_reason)},
+ approve_return_correction(a){need('Admin','Welding Engineer','Supervisor');const c=S.corrs.find(c=>c.issue_id===a.p_issue);if(!c)throw new Error('No correction was requested.');if(c.by===S.session.id)throw new Error('You cannot approve your own request.');if(S.corrapp.some(x=>x.issue_id===a.p_issue))throw new Error('Already approved.');S.corrapp.push({issue_id:a.p_issue});log('CORRECTION_APPROVED','issue '+a.p_issue)},
+ log_oven(a){issuer();if(!['baking','holding'].includes(a.p_kind))throw new Error('Choose baking or holding.');if(!a.p_oven||!a.p_location||!a.p_brand||!a.p_load||!a.p_start||!a.p_end||a.p_temp==null||!a.p_qty||a.p_qty<=0)throw new Error('Fill in every field with valid values.');if(a.p_start===a.p_end)throw new Error('Start and end time must differ.');const t=a.p_temp,ok=t>=+st(a.p_kind+'_min')&&t<=+st(a.p_kind+'_max'),id=Math.max(0,...S.ovens.map(o=>o.id))+1;S.ovens.push({id,kind:a.p_kind,log_date:ymd(Date.now()),oven:a.p_oven.trim().toUpperCase(),location:a.p_location.trim(),shift:a.p_shift,batch_id:a.p_batch,brand:a.p_brand.trim(),load_time:a.p_load,temp:t,start_time:a.p_start,end_time:a.p_end,qty:a.p_qty,in_range:ok,entered_by:S.session.id,entered_at:new Date().toISOString()});log('OVEN_'+a.p_kind.toUpperCase(),'log '+id+', '+t+' C'+(ok?'':' (OUT OF RANGE)'));return id},
+ check_oven(a){need('Admin','Welding Engineer','Supervisor');const l=S.ovens.find(o=>o.id===a.p_log);if(l.entered_by===S.session.id)throw new Error('You cannot check your own entry.');if(S.checks.some(c=>c.log_id===l.id))throw new Error('Already checked.');S.checks.push({log_id:l.id,by:S.session.id});log('OVEN_CHECKED','log '+l.id)},
+ set_setting(a){need('Admin','Welding Engineer');const s=S.settings.find(x=>x.key===a.p_key);if(!s)throw new Error('Unknown setting.');s.value=a.p_value;log('SETTING',a.p_key+' = '+a.p_value)},
+ import_welders(a){need('Admin','Welding Engineer');let ok=0;const skipped=[];for(const r of a.p_rows){const id=(r.ID||'').trim().toUpperCase();if(!id||!r.Name||!r.Project)skipped.push('row '+r.Row+': missing ID, Name or Project');else if(S.welders.some(w=>w.id===id))skipped.push('row '+r.Row+': '+id+' already registered');else{S.welders.push({id,name:r.Name,project:r.Project.toUpperCase(),active:true,process:r.Process||null,code:r.Code||null,qualified:r.Date_qualified||null,valid_until:r.Valid_until||null});ok++}}log('WELDERS_IMPORTED',ok+' imported');return {ok,skipped}},
+ import_stock(a){need('Admin','Storekeeper');let ok=0;const skipped=[];for(const r of a.p_rows){const bn=r.Batch.toUpperCase();if(S.batches.some(b=>b.batch===bn&&b.classification===r.Classification.toUpperCase()&&b.size===r.Size))skipped.push('row '+r.Row+': that batch is already in stock');else{S.batches.push({id:S.batches.length+1,type:r.Type,classification:r.Classification.toUpperCase(),size:r.Size,batch:bn,unit:r.Unit,qty:r.Qty,min_qty:r.Min,expiry:r.Expiry,cert_no:r.Certificate_no||null,cls_no:r.Classification_no||null,status:'Accepted'});ok++}}log('STOCK_IMPORTED',ok+' lots imported');return {ok,skipped}},
+ verify_audit(){return true}
+};
+const user=()=>S.session&&{id:S.session.id,email:S.session.email};
+const sb={
+ auth:{
+  async getSession(){return {data:{session:S.session?{user:user()}:null}}},
+  async getUser(){return {data:{user:user()}}},
+  async signInWithPassword({email,password}){const u=S.users.find(u=>u.email===email.toLowerCase()&&u.password===password);if(!u)return {error:{message:'Invalid login credentials. Use a demo account and the password demo1234.'}};S.session=u;save();return {data:{},error:null}},
+  async signUp({email,password,options}){if(S.users.some(u=>u.email===email.toLowerCase()))return {error:{message:'User already registered'}};const u={id:'u'+(S.users.length+1),email:email.toLowerCase(),password};S.users.push(u);S.profiles.push({id:u.id,email:u.email,display_name:options.data.name,role:'Pending',active:true,created_at:new Date().toISOString()});S.session=u;save();return {data:{session:{user:user()}},error:null}},
+  async signOut(){S.session=null;save()}
+ },
+ from:builder,
+ async rpc(fn,a){try{if(!rpc[fn])throw new Error('Not available in the demo.');const r=rpc[fn](a);save();return {data:r??null,error:null}}catch(e){return {data:null,error:{message:e.message}}}}
+};
+window.supabase={createClient:()=>sb};
+window.DEMO=true;window.__demoReset=()=>{localStorage.removeItem(KEY);S=seed();save()};
+try{localStorage.setItem('wccs-cfg',JSON.stringify({u:'demo',k:'demo'}))}catch(e){}
+})();
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const SQL='';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ROLES=['Pending','Admin','Welding Engineer','Storekeeper','Supervisor','Auditor'];
+const TYPES=['Electrode (SMAW)','FCAW wire','Metal-cored wire','SAW wire','SAW flux','Gouging carbon','To be confirmed'];
+let sb=null,me=null,view='setup',arg='',msg='',D={},busy=false,idMethod='Manual',qStart=0,signup=false;
+const today=()=>new Date().toLocaleDateString('en-CA');
+const fmt=(q,u)=>(u==='kg'?q/1000:q)+' '+u;
+const base=(t,u)=>{const n=Number(t),q=u==='kg'?Math.round(n*1000):n;return t!==''&&Number.isSafeInteger(q)&&q>=0?q:null};
+const can=(...r)=>r.includes(me?.role);
+const canIssue=()=>can('Storekeeper')||(can('Admin')&&D.set?.admin_can_issue!=='false');
+const fd=f=>Object.fromEntries(new FormData(f));
+const call=async(fn,a)=>{const {data,error}=await sb.rpc(fn,a);if(error)throw new Error(error.message);return data};
+const cfg=()=>{try{return JSON.parse(localStorage.getItem('wccs-cfg'))}catch(e){return null}};
+
+async function boot(){
+ const h=new URLSearchParams(location.hash.slice(1));
+ if(h.get('u')&&h.get('k')){localStorage.setItem('wccs-cfg',JSON.stringify({u:h.get('u'),k:h.get('k')}));history.replaceState(null,'',location.pathname+location.search)}
+ const c=cfg();
+ if(!c||!window.supabase){view='setup';return render()}
+ sb=supabase.createClient(c.u,c.k);
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){view='login';return render()}
+ await enter();
+}
+async function enter(){
+ signup=false;
+ const {data:{user}}=await sb.auth.getUser();
+ const {data,error}=await sb.from('profiles').select('*').eq('id',user.id).single();
+ if(error||!data){msg='\u26a0 Could not load your profile. Did the setup SQL run?';view='login';return render()}
+ me=data;
+ await go(me.role==='Pending'?'pending':'home');
+}
+async function go(v,a=''){
+ view=v;arg=a;
+ try{
+  if(!D.set||['home','settings','baking','holding'].includes(v))D.set=Object.fromEntries(((await sb.from('settings').select('*')).data||[]).map(r=>[r.key,r.value]));
+  if(v==='home'){
+   D.batches=(await sb.from('batch_stock').select('*')).data||[];
+   D.open=(await sb.from('issue_history').select('id',{count:'exact',head:true}).is('returned_at',null).eq('cancelled',false)).count||0;
+   D.cancelPending=((await sb.from('issue_history').select('id',{count:'exact',head:true}).eq('cancel_pending',true)).count||0)+((await sb.from('issue_history').select('id',{count:'exact',head:true}).eq('correction_pending',true)).count||0);
+   D.ovenBad=(await sb.from('oven_sheet').select('id',{count:'exact',head:true}).eq('log_date',today()).eq('in_range',false)).count||0;
+  }
+  if(v==='welders'){D.welders=(await sb.from('welders').select('id,name,project,active').order('id')).data||[];D.q=''}
+  if(v==='welder'){
+   D.w=(await sb.from('welders').select('*').eq('id',a).single()).data;
+   D.batches=(await sb.from('batch_stock').select('*').order('id')).data||[];
+   D.hist=(await sb.from('issue_history').select('*').eq('welder_id',a).order('id',{ascending:false})).data||[];
+   D.key=crypto.randomUUID();
+  }
+  if(v==='stock'){D.batches=(await sb.from('batch_stock').select('*').order('id',{ascending:false})).data||[];D.ovl=(await sb.from('oven_logs').select('kind,batch_id,qty,in_range')).data||[]}
+  if(v==='baking'||v==='holding'){D.date=D.date||today();D.batches=(await sb.from('batch_stock').select('*').order('id')).data||[];D.oven=(await sb.from('oven_sheet').select('*').eq('kind',v).eq('log_date',D.date).order('id')).data||[]}
+  if(v==='open')D.hist=(await sb.from('issue_history').select('*').is('returned_at',null).eq('cancelled',false).order('issued_at')).data||[];
+  if(v==='daily'){D.date=D.date||today();const [a,b]=[D.date+'T00:00:00'].flatMap(x=>{const s0=new Date(x),e0=new Date(s0);e0.setDate(e0.getDate()+1);return [s0.toISOString(),e0.toISOString()]}),q=c=>sb.from('issue_history').select('*').gte(c,a).lt(c,b).eq('cancelled',false).order('id'),m=new Map();[...((await q('issued_at')).data||[]),...((await q('returned_at')).data||[])].forEach(i=>m.set(i.id,i));D.hist=[...m.values()]}
+  if(v==='register'||v==='project'){D.period=D.period||'day';D.date=D.date||today();await loadRange()}
+  if(v==='approvals'){const a=(await sb.from('issue_history').select('*').eq('cancel_pending',true).order('id')).data||[],c=(await sb.from('issue_history').select('*').eq('correction_pending',true).order('id')).data||[];D.appr=[...a.map(i=>({i,kind:'cancel'})),...c.map(i=>({i,kind:'corr'}))]}
+  if(v==='users')D.users=(await sb.from('profiles').select('*').order('created_at')).data||[];
+  if(v==='audit'){D.audit=(await sb.from('audit_log').select('*').order('id',{ascending:false}).limit(50)).data||[];D.ok=await call('verify_audit',{})}
+ }catch(e){msg='\u26a0 '+e.message}
+ render();scrollTo(0,0);
+}
+const back='<button data-go="home">\u2190 Home</button>';
+const field=(n,p,t='text')=>`<input name="${n}" type="${t}" placeholder="${p}" autocapitalize="none" required>`;
+
+const vSetup=()=>`<h2>Connect to your database</h2><ol><li>Create a free project at supabase.com.</li><li>Open SQL Editor, New query, paste the setup SQL, tap Run.</li><li>Authentication, Sign in providers, Email: turn off Confirm email.</li><li>Project settings, API: copy the Project URL and the publishable (anon) key into the boxes below.</li></ol><button data-copy="1">Copy setup SQL</button><textarea readonly rows="3">${esc(SQL)}</textarea><form data-act="setup"><input name="u" placeholder="Project URL, https://xxxx.supabase.co" required><input name="k" placeholder="Publishable (anon) key" required><button>Save and continue</button></form>`;
+const vLogin=()=>`<h2>${signup?'Create account':'Sign in'}</h2><form data-act="${signup?'signup':'login'}">${signup?field('name','Your name'):''}${field('email','Email','email')}${field('password','Password, 8 or more characters','password')}<button>${signup?'Create account':'Sign in'}</button></form><button data-signup="1">${signup?'I already have an account':'Create a new account'}</button><p>The first account becomes the Admin. Others wait for the Admin to give them a role.</p>`;
+const vPending=()=>`<h2>Waiting for approval</h2><p>${esc(me.display_name)}, your account has no role yet. Ask the Admin to give you one, then open this page again.</p><button data-go="home">Check again</button><button data-out="1">Sign out</button>`;
+const card=(n,l,v,bad)=>`<button class="dc${bad&&n?' bad':''}" data-go="${v}"><b>${n}</b>${l}</button>`;
+function vHome(){
+ const B=D.batches||[],low=B.filter(b=>b.status==='Accepted'&&b.available<=b.min_qty).length,quar=B.filter(b=>b.status==='Quarantine').length,exp=B.filter(b=>b.available>0&&b.expiry<=new Date(Date.now()+30*864e5).toLocaleDateString('en-CA')).length;
+ const m=(l,v)=>`<button data-go="${v}">${l}</button>`;
+ return `<p>${esc(me.display_name)}, ${me.role}</p><div class="dash">${card(low,'Low stock','stock',1)}${card(exp,'Expired or expiring in 30 days','stock',1)}${card(D.open||0,'Open issues','open')}${card(D.ovenBad||0,'Oven entries out of range today','baking',1)}${can('Admin','Welding Engineer','Supervisor')?card(D.cancelPending||0,'Approvals waiting','approvals',1):''}${card(quar,'Lots awaiting acceptance','stock',1)}</div><div class="menu">${m('Daily Summary','daily')}${m('Issue / Return Register','register')}${m('Project Reports','project')}<button data-export="1">Download Excel (all records)</button>${m('Welder ID Search','welders')}${m('Stock / Inventory','stock')}${m('Electrode Baking','baking')}${m('Electrode Holding','holding')}${m('Open Issues','open')}${can('Admin')?m('Users','users'):''}${can('Admin','Welding Engineer')?m('Settings','settings'):''}${can('Admin','Welding Engineer','Supervisor')?m('Approvals','approvals'):''}${can('Admin','Welding Engineer','Supervisor','Auditor')?m('Audit Trail','audit'):''}${can('Admin')?'<button data-backup="1">Download backup (JSON)</button>':''}</div><button data-out="1">Sign out</button>`;
+}
+const welderRows=q=>{const s=q.trim().toUpperCase(),L=(D.welders||[]).filter(w=>w.id.includes(s)||w.name.toUpperCase().includes(s));
+ return L.length?L.slice(0,40).map(w=>`<li><strong>${esc(w.id)}</strong> ${esc(w.name)}<br>Project ${esc(w.project)}, ${w.active?'Active':'\u26a0 Inactive'}<button data-go="welder" data-arg="${esc(w.id)}">Open page</button></li>`).join(''):`<li role="alert">${(D.welders||[]).length?'\u26a0 No registered welder matches.':'No welders yet.'}</li>`};
+const vWelders=()=>`${back}<h2>Welder ID Search</h2><input id="q" placeholder="Welder ID or name (a USB scanner works here)" autocomplete="off"><ul id="res">${welderRows(D.q||'')}</ul>${can('Admin','Welding Engineer')?`<h3>Add welder</h3><form data-act="addwelder">${field('id','Welder ID')}${field('name','Full name')}${field('project','Project')}<button>Add welder</button></form>${importUi('welder')}`:''}`;
+function histTail(i){
+ if(i.cancelled)return '<strong>CANCELLED</strong> (approved), stock restored';
+ if(i.cancel_pending)return `\u26a0 Cancellation requested: ${esc(i.cancel_reason)}`+(can('Admin','Welding Engineer','Supervisor')&&i.cancel_by!==me.id?`<button data-acancel="${i.id}">Approve cancellation</button>`:' (waiting for approval)');
+ if(i.returned_at){
+  const t=`Returned ${fmt(i.returned_qty,i.unit)}, consumed ${fmt(i.qty-i.returned_qty,i.unit)}${i.corrected?' (corrected)':''}`;
+  if(i.correction_pending)return t+`<br>\u26a0 Return correction requested: ${fmt(i.correction_qty,i.unit)}, ${esc(i.correction_reason)}`+(can('Admin','Welding Engineer','Supervisor')&&i.correction_by!==me.id?`<button data-acorr="${i.id}">Approve correction</button>`:' (waiting for approval)');
+  if(i.corrected)return t+`<br>Reason: ${esc(i.correction_reason)}`;
+  return t+(canIssue()?`<form data-act="corr" data-issue="${i.id}"><input name="qty" type="number" step="any" min="0" inputmode="decimal" placeholder="Correct returned quantity (${i.unit})" required><input name="reason" placeholder="Reason for correction" required><button>Request return correction</button></form>`:'');
+ }
+ return canIssue()?`<form data-act="return" data-issue="${i.id}"><input name="unused" type="number" step="any" min="0" inputmode="decimal" placeholder="Unused quantity returned (${i.unit}), 0 if none" required><select name="fate"><option value="1">Back to stock</option><option value="0">Rebake or scrap</option></select><button>Record return</button></form><form data-act="cancel" data-issue="${i.id}"><input name="reason" placeholder="Reason to cancel this issue" required><button>Request cancellation</button></form>`:'Open';
+}
+function cardHtml(w){
+ const C=D.set||{},t=x=>esc(x||''),f=(l,v)=>`<div class="wc-f"><small>${l}</small><b>${t(v)||'&nbsp;'}</b></div>`;
+ return `<div class="wcard"><div class="wc-head"><div class="wc-co">${t(C.card_company)||'COMPANY NAME'}</div><div class="wc-title"><b>WELDER ID CARD</b><span>WELDER QUALIFICATION CARD</span></div></div><div class="wc-body"><div class="wc-left"><div class="wc-top"><div class="wc-photo">${w.photo?`<img src="${w.photo}" alt="">`:'<em>No photo</em>'}<span>WELDER</span></div><div class="wc-fields">${f('Name:',w.name)}${f('Welder No:',w.id)}${f('Date Qualified:',w.qualified)}${f('Code:',w.code)}</div></div><div class="wc-fields">${f('Issued By:',w.issued_by)}${f('Name:',w.issuer_name)}<div class="wc-f"><small>Signature:</small>${w.sign?`<img class="wc-sig" src="${w.sign}" alt="">`:'<b>&nbsp;</b>'}</div></div></div><div class="wc-right"><table class="wc-t"><tr><th rowspan="2">PROCESS (ES)</th><th colspan="5">RANGE QUALIFIED</th></tr><tr><th>P. No / Gr. No.</th><th>F. No</th><th>OD (mm) NPS</th><th>Max. Thk (mm)*</th><th>Pos*</th></tr><tr><td><b>${t(w.process)}</b></td><td>${t(w.pno)}</td><td>${t(w.fno)}</td><td>${t(w.od)}</td><td>${t(w.thk)}</td><td>${t(w.pos)}</td></tr><tr><th>Remarks</th><td colspan="5" class="l">${t(w.remarks)}</td></tr></table><div class="wc-foot"><div>Form No: <b>${t(C.card_form_no)}</b></div><div>Rev.: <b>${t(C.card_rev)}</b></div><div>Date: <b>${t(C.card_form_date)}</b></div>${C.card_note?`<small>${t(C.card_note)}</small>`:''}</div></div></div></div><p>Turn your phone sideways for a larger card. To save it as PDF, use your browser\u2019s Print or Share menu.</p>`;
+}
+function qualForm(w){
+ const i=(k,l,v,t='text')=>`<label>${l}<input name="${k}" type="${t}" value="${esc(v||'')}"></label>`;
+ if(!can('Admin','Welding Engineer'))return '';
+ return `<details class="dd"><summary>Edit qualification, card details and status</summary><form data-act="qual">${i('process','Process qualified',w.process)}${i('code','Code, e.g. AWS D1.1',w.code)}${i('qualified','Date qualified',w.qualified,'date')}${i('valid','Valid until (optional)',w.valid_until,'date')}${i('issued_by','Issued by',w.issued_by)}${i('issuer_name','Approver name (card signatory)',w.issuer_name)}${i('pno','P No / Gr No',w.pno)}${i('fno','F No',w.fno)}${i('od','OD (mm) / NPS',w.od)}${i('thk','Max thickness (mm)',w.thk)}${i('pos','Position',w.pos)}${i('remarks','Remarks',w.remarks)}<select name="active"><option value="1"${w.active?' selected':''}>Active</option><option value="0"${w.active?'':' selected'}>Inactive</option></select><button>Save</button></form></details>`;
+}
+const shrink=(file,max)=>new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.7))};img.onerror=rej;img.src=rd.result};rd.onerror=rej;rd.readAsDataURL(file)});
+async function setImage(kind,file){
+ if(!file)return;
+ try{const d=await shrink(file,kind==='photo'?200:300);await call('set_welder_images',{p_id:arg,p_photo:kind==='photo'?d:null,p_sign:kind==='sign'?d:null});msg=kind==='photo'?'Photo saved.':'Signature saved.'}
+ catch(x){msg='\u26a0 '+(x.message||'Could not read that image.')}
+ await go('welder',arg);
+}
+function vWelder(){
+ const w=D.w;if(!w)return back+'<p>Welder not found.</p>';
+ const today_=today(),ok=b=>b.status==='Accepted'&&b.available>0&&b.expiry>=today_;
+ const why=b=>b.status!=='Accepted'?b.status.toLowerCase():b.expiry<today_?'expired':b.available<=0?'out of stock':'';
+ const hist=(D.hist||[]).map(i=>`<li><strong>#${i.id} ${esc(i.classification)} ${esc(i.size)} mm</strong>, ${fmt(i.qty,i.unit)}<br>Filler ${esc(i.filler)}, project ${esc(i.project)}, block ${esc(i.block)}, ${esc(i.location)}, joint ${esc(i.joint)}, WPS ${esc(i.wps)}, batch ${esc(i.batch)}<br>${new Date(i.issued_at).toLocaleString()} by ${esc(i.issued_by_name)} (${i.method})<br>`+histTail(i)+'</li>').join('')||'<li>No issues yet.</li>';
+ return `${back}<button data-go="welders">\u2190 Welders</button><h2>${esc(w.id)} ${esc(w.name)}</h2><p>Project ${esc(w.project)}, ${w.active?'Active':'\u26a0 Inactive: issue blocked'}${w.valid_until&&w.valid_until<today()?'<br>\u26a0 Qualification expired: issue blocked':''}</p>${cardHtml(w)}${can('Admin','Welding Engineer')?'<label>Photo<input id="photo" type="file" accept="image/*"></label><label>Signature image<input id="sign" type="file" accept="image/*"></label>':''}`
+ +(can('Admin','Welding Engineer')?`${qualForm(w)}`:'')
+ +(canIssue()&&w.active?`<h3>Issue electrode</h3><form data-act="issue"><input type="hidden" name="key" value="${D.key}"><input name="project" value="${esc(w.project)}" placeholder="Project" required>${['block','location','joint','wps','vessel','main','sub'].map((n,i)=>field(n,['Block number','Work location','Weld joint no.','WPS no.','Vessel name','Main code','Sub code'][i])).join('')}<select name="shift"><option value="DS">Day shift</option><option value="NS">Night shift</option></select>${field('yard','Yard or contractor')}<select name="stock" required><option value="">Choose stock batch</option>${(D.batches||[]).map(b=>`<option value="${b.id}" data-cls="${esc(b.cls_no||b.classification)}"${ok(b)?'':' disabled'}>${esc(b.classification)} ${esc(b.size)} mm, ${esc(b.batch)}: ${ok(b)?fmt(b.available,b.unit):'blocked, '+why(b)}</option>`).join('')}</select>${field('filler','Filler classification, e.g. E7018')}<input name="qty" type="number" step="any" min="0" inputmode="decimal" placeholder="Quantity" required><button>Issue to ${esc(w.id)}</button></form>`:'')
+ +`<h3>History and returns</h3><ul>${hist}</ul>`;
+}
+function vStock(){
+ const L=(D.batches||[]).map(b=>`<li><strong>${esc(b.classification)} ${esc(b.size)} mm</strong>, batch ${esc(b.batch)}<br>Available ${fmt(b.available,b.unit)} of ${fmt(b.qty,b.unit)}, expires ${esc(b.expiry)}, ${esc(b.type)}${b.expiry<today()?'<br>\u26a0 Expired':''}${b.available<=b.min_qty?'<br>\u26a0 Low stock':''}${b.type==='Electrode (SMAW)'?smawLine(b):''}<br>Certificate ${esc(b.cert_no||'-')}, classification no. ${esc(b.cls_no||'-')}${certUi(b)}<br>${b.status==='Quarantine'?'\u26a0 Quarantine: awaiting acceptance':esc(b.status)}${b.status==='Quarantine'&&can('Admin','Welding Engineer')?`<button data-review="${b.id}" data-yes="1">Accept batch</button><button data-review="${b.id}">Reject batch</button>`:''}</li>`).join('')||'<li>No stock yet.</li>';
+ return `${back}<h2>Stock / Inventory</h2><ul>${L}</ul>`+(can('Admin','Storekeeper')?`<h3>Receive stock</h3><form data-act="receive"><select name="type">${TYPES.map(t=>`<option>${t}</option>`).join('')}</select>${field('classification','Product or classification')}${field('size','Diameter in mm')}${field('batch','Batch / lot number')}<input name="cert" placeholder="Batch certificate no. (optional)"><input name="cls" placeholder="Classification no., e.g. AWS A5.1 E7018 (optional)"><label>Expiry date<input name="expiry" type="date" required></label><select name="unit"><option>kg</option><option>pcs</option></select>${field('qty','Quantity received')}${field('min','Low stock level')}<button>Receive into quarantine</button></form>`:'')+(can('Admin','Storekeeper')?importUi('stock'):'');
+}
+const smawLine=b=>{const L=(D.ovl||[]).filter(l=>l.batch_id===b.id&&l.in_range),baked=L.some(l=>l.kind==='baking'),held=L.filter(l=>l.kind==='holding').reduce((t,l)=>t+l.qty,0);return `<br>Baking ${baked?'recorded':'\u26a0 not recorded'}, in holding ${fmt(held,b.unit)}`};
+const OVN=k=>k==='baking'?'Baking':'Holding';
+function vOven(kind){
+ const T=OVN(kind),S=D.set||{},lo=S[kind+'_min']||'?',hi=S[kind+'_max']||'?';
+ const rows=(D.oven||[]).map(l=>`<tr>${[l.id,l.oven,l.location,l.shift||'',l.classification,l.brand,l.size,l.batch,(l.load_time||'').slice(0,5),l.temp+(l.in_range?'':' \u26a0 out of range'),(l.start_time||'').slice(0,5),(l.end_time||'').slice(0,5),fmt(l.qty,l.unit),l.entered_by_name].map(c=>`<td>${esc(c)}</td>`).join('')}<td>${l.checked_by_name?esc(l.checked_by_name):can('Admin','Welding Engineer','Supervisor')&&l.entered_by!==me.id?`<button data-check="${l.id}">Check</button>`:'Pending'}</td></tr>`).join('');
+ const form=canIssue()&&D.date===today()?`<h3>New entry</h3><form data-act="oven"><input name="oven" placeholder="Oven no." required><input name="location" placeholder="Location" required><select name="shift"><option value="DS">Day shift</option><option value="NS">Night shift</option></select><select name="batch" required><option value="">Choose electrode batch</option>${(D.batches||[]).map(b=>`<option value="${b.id}">${esc(b.classification)} ${esc(b.size)} mm, ${esc(b.batch)}</option>`).join('')}</select><input name="brand" placeholder="Brand" required><label>Loading time<input name="load" type="time" required></label><input name="temp" type="number" step="any" inputmode="decimal" placeholder="${T} temperature \u00b0C (accept ${lo}-${hi})" required><label>${T} start time<input name="start" type="time" required></label><label>${T} end time<input name="end" type="time" required></label><input name="qty" type="number" step="any" inputmode="decimal" placeholder="Qty (unit of the batch)" required><button>Save ${kind} entry</button></form><p>Entered by is taken from your login. Entries are for today only.</p>`:'<p>New entries can only be made for today.</p>';
+ const head=['No','Oven','Location','Shift','Class','Brand','Size mm','Batch','Loading',T+' \u00b0C','Start','End','Qty','Entered by','Checked by'];
+ return `${back}<h2>${T} Oven Log Sheet</h2><label>Date<input id="odate" type="date" value="${D.date}"></label>${form}<h3>${(D.oven||[]).length} entries on ${D.date}</h3>`+((D.oven||[]).length?`<div class="sheet"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows}</table></div>`:'<p>No entries.</p>');
+}
+function vSettings(){
+ const S=D.set||{},n=(k,l)=>`<label>${l}<input name="${k}" type="number" inputmode="numeric" min="0" value="${esc(S[k]||'')}"></label>`,tf=(k,l)=>`<label>${l}<select name="${k}"><option value="true"${S[k]==='true'?' selected':''}>Yes</option><option value="false"${S[k]==='false'?' selected':''}>No</option></select></label>`;
+ return `${back}<h2>Settings</h2><form data-act="settings">${n('baking_min','Baking minimum \u00b0C')}${n('baking_max','Baking maximum \u00b0C')}${n('holding_min','Holding minimum \u00b0C')}${n('holding_max','Holding maximum \u00b0C')}${n('exposure_hours','Exposure limit, hours')}${tf('enforce_baking','Require baking and holding records before issuing low-hydrogen electrodes')}${tf('admin_can_issue','Admin may issue and return (turn off for real use)')}<h3>Welder card header</h3>${['card_company|Company name','card_form_no|Form no.','card_rev|Revision','card_form_date|Form date','card_note|Footer note'].map(x=>{const [k,l]=x.split('|');return `<label>${l}<input name="${k}" value="${esc(S[k]||'')}"></label>`}).join('')}<button>Save settings</button></form>`;
+}
+function vApprovals(){
+ const L=(D.appr||[]).map(({i,kind})=>{const mine=(kind==='cancel'?i.cancel_by:i.correction_by)===me.id;return `<li><button data-go="welder" data-arg="${esc(i.welder_id)}">${esc(i.welder_id)} ${esc(i.welder_name)}</button>#${i.id} ${esc(i.classification)} ${esc(i.size)} mm, issued ${fmt(i.qty,i.unit)}<br>${kind==='cancel'?'Cancel this issue':'Correct return to '+fmt(i.correction_qty,i.unit)}: ${esc(kind==='cancel'?i.cancel_reason:i.correction_reason)}<br>`+(mine?'Waiting for someone else to approve':`<button data-a${kind==='cancel'?'cancel':'corr'}="${i.id}">Approve</button>`)+'</li>'}).join('');
+ return `${back}<h2>Approvals</h2><ul>${L||'<li>Nothing is waiting.</li>'}</ul>`;
+}
+const exportBar=()=>'<button data-export="1">Download Excel (all records)</button><p>For PDF, use your browser menu: Share or Print, then Save as PDF.</p>';
+async function fetchAll(t,cols,ord){
+ let out=[],from=0;
+ for(;;){const {data,error}=await sb.from(t).select(cols).order(ord).range(from,from+999);if(error)throw new Error(error.message);out=out.concat(data||[]);if(!data||data.length<1000)break;from+=1000}
+ return out;
+}
+function saveBlob(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+async function exportXlsx(){
+ try{
+  if(!window.XLSX)throw new Error('Excel tools need an internet connection the first time. Check your connection and try again.');
+  const q=(n,u)=>n==null?'':(u==='kg'?n/1000:n),T=a=>a?new Date(a).toLocaleString():'';
+  const prof=Object.fromEntries((await fetchAll('profiles','id,display_name','created_at')).map(x=>[x.id,x.display_name]));
+  const issues=(await fetchAll('issue_history','*','id')).map(i=>({No:i.id,Welder:i.welder_id,Name:i.welder_name,Project:i.project,Block:i.block,Location:i.location,Joint:i.joint,WPS:i.wps,Vessel:i.vessel,Main_code:i.main_code,Sub_code:i.sub_code,Shift:i.shift,Yard:i.yard,Type:i.type,Classification:i.classification,Filler_classification:i.filler,Size_mm:i.size,Batch:i.batch,Certificate_no:i.cert_no,Classification_no:i.cls_no,Unit:i.unit,Issued:q(i.qty,i.unit),Issue_time:T(i.issued_at),Issued_by:i.issued_by_name,Method:i.method,Returned:q(i.returned_qty,i.unit),Return_time:T(i.returned_at),Consumed:i.returned_at?q(i.qty-i.returned_qty,i.unit):'',Status:i.cancelled?'CANCELLED':i.returned_at?(i.corrected?'Returned (corrected)':'Returned'):'Open',Notes:[i.cancel_reason,i.correction_reason].filter(Boolean).join('; ')}));
+  const stock=(await fetchAll('batch_stock','*','id')).map(b=>({Type:b.type,Classification:b.classification,Size_mm:b.size,Batch:b.batch,Unit:b.unit,Received:q(b.qty,b.unit),Available:q(b.available,b.unit),Low_stock_level:q(b.min_qty,b.unit),Expiry:b.expiry,Certificate_no:b.cert_no,Classification_no:b.cls_no,Status:b.status}));
+  const oven=(await fetchAll('oven_sheet','*','id')).map(l=>({No:l.id,Kind:l.kind,Date:l.log_date,Oven:l.oven,Location:l.location,Shift:l.shift,Classification:l.classification,Brand:l.brand,Size_mm:l.size,Batch:l.batch,Loading:l.load_time,Temp_C:l.temp,In_range:l.in_range?'Yes':'NO',Start:l.start_time,End:l.end_time,Qty:q(l.qty,l.unit),Entered_by:l.entered_by_name,Checked_by:l.checked_by_name||''}));
+  const welders=(await fetchAll('welders','id,name,project,active,process,code,qualified,valid_until,issued_by,issuer_name,pno,fno,od,thk,pos,remarks','id')).map(w=>({ID:w.id,Name:w.name,Project:w.project,Active:w.active?'Yes':'No',Process:w.process,Code:w.code,Date_qualified:w.qualified,Valid_until:w.valid_until,Issued_by:w.issued_by,Approver:w.issuer_name,P_No:w.pno,F_No:w.fno,OD_NPS:w.od,Max_thickness:w.thk,Position:w.pos,Remarks:w.remarks}));
+  const audit=(await fetchAll('audit_log','*','id')).map(a=>({No:a.id,Time:T(a.at),User:prof[a.user_id]||'',Action:a.action,Details:a.details,Hash:a.hash}));
+  const wb=XLSX.utils.book_new(),add=(n,r)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r.length?r:[{Note:'No records'}]),n);
+  add('Issues and returns',issues);add('Stock',stock);add('Baking and holding',oven);add('Welders',welders);add('Audit trail',audit);
+  saveBlob(`welding-consumables-${today()}.xlsx`,XLSX.write(wb,{type:'array',bookType:'xlsx'}),'application/octet-stream');
+  msg='Excel file downloaded.';
+ }catch(x){msg='\u26a0 '+(x.message||x)}
+ render();scrollTo(0,0);
+}
+const ds=v=>v instanceof Date?v.toISOString().slice(0,10):String(v??'').trim();
+const importUi=k=>`<h3>Import from Excel</h3><label>Choose a .xlsx or .csv file<input type="file" accept=".xlsx,.csv" id="imp${k}"></label><button data-template="${k}">Download template</button><p>${k==='stock'?'Imported stock is added as accepted opening stock.':'Imported welders are added as active.'} Rows with problems are skipped and listed.</p>`;
+async function templateNow(kind){
+ try{
+  if(!window.XLSX)throw new Error('Excel tools need an internet connection the first time.');
+  const rows=kind==='welder'?[['ID','Name','Project','Process','Code','Date_qualified','Valid_until'],['0001','Sample Welder','P1','SMAW & FCAW','AWS D1.1','2026-08-13','2027-08-13']]:[['Type','Classification','Size_mm','Batch','Unit','Quantity','Expiry','Low_stock_level','Certificate_no','Classification_no'],['Electrode (SMAW)','E7018','3.2','LOT123','kg','100','2030-01-01','20','MTC-1','AWS A5.1 E7018']];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Template');
+  saveBlob(kind+'-template.xlsx',XLSX.write(wb,{type:'array',bookType:'xlsx'}),'application/octet-stream');msg='Template downloaded.';
+ }catch(x){msg='\u26a0 '+x.message}
+ render();
+}
+async function importFile(file,kind){
+ try{
+  if(!file)return;
+  if(!window.XLSX)throw new Error('Excel tools need an internet connection the first time.');
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  if(!rows.length)throw new Error('The file has no rows.');
+  const bad=[],send=[];
+  rows.forEach((r,n)=>{
+   const row=String(n+2);
+   if(kind==='welder')send.push({Row:row,ID:ds(r.ID),Name:ds(r.Name),Project:ds(r.Project),Process:ds(r.Process),Code:ds(r.Code),Date_qualified:ds(r.Date_qualified),Valid_until:ds(r.Valid_until)});
+   else{
+    const u=ds(r.Unit).toLowerCase(),q=base(ds(r.Quantity),u),m=base(ds(r.Low_stock_level)||'0',u),e=ds(r.Expiry);
+    if(!['kg','pcs'].includes(u)||!q||m===null||!/^\d{4}-\d\d-\d\d$/.test(e)||!ds(r.Batch)||!ds(r.Classification)||!ds(r.Size_mm))bad.push(`row ${row}: check Unit, Quantity, Batch, Classification, Size_mm and Expiry (YYYY-MM-DD)`);
+    else send.push({Row:row,Type:TYPES.includes(ds(r.Type))?ds(r.Type):'To be confirmed',Classification:ds(r.Classification),Size:ds(r.Size_mm).replace(/\s*mm$/i,''),Batch:ds(r.Batch),Unit:u,Qty:q,Min:m,Expiry:e,Certificate_no:ds(r.Certificate_no),Classification_no:ds(r.Classification_no)});
+   }
+  });
+  const out=send.length?await call(kind==='welder'?'import_welders':'import_stock',{p_rows:send}):{ok:0,skipped:[]},skip=[...bad,...(out.skipped||[])];
+  msg=`Imported ${out.ok}, skipped ${skip.length}.`+(skip.length?' '+skip.slice(0,5).join('; '):'');
+ }catch(x){msg='\u26a0 '+(x.message||'Import failed. Use the template.')}
+ await go(view);
+}
+async function backupNow(){
+ try{
+  const T=[['profiles','id,email,display_name,role,active,created_at','created_at'],['welders','*','id'],['batches','*','id'],['issues','*','id'],['returns','*','id'],['oven_logs','*','id'],['oven_checks','*','log_id'],['cancels','*','issue_id'],['cancel_approvals','*','issue_id'],['return_corrections','*','issue_id'],['correction_approvals','*','issue_id'],['audit_log','*','id'],['settings','*','key']],out={made_at:new Date().toISOString(),tables:{}};
+  for(const [t,c,o] of T)out.tables[t]=await fetchAll(t,c,o);
+  saveBlob(`welding-backup-${today()}.json`,JSON.stringify(out),'application/json');msg='Backup downloaded. Keep it private.';
+ }catch(x){msg='\u26a0 '+(x.message||x)}
+ render();scrollTo(0,0);
+}
+const certUi=b=>{
+ let h='';
+ if(b.has_cert)h+=D.certImg?.[b.id]?`<br><img src="${D.certImg[b.id]}" alt="Certificate" style="max-width:100%;background:#fff">`:`<button data-certview="${b.id}">View certificate image</button>`;
+ if(can('Admin','Welding Engineer','Storekeeper'))h+=`<details class="dd"><summary>Edit certificate details</summary><form data-act="binfo" data-batch="${b.id}"><select name="type">${TYPES.map(t=>`<option${t===b.type?' selected':''}>${t}</option>`).join('')}</select><input name="cert" value="${esc(b.cert_no||'')}" placeholder="Batch certificate no."><input name="cls" value="${esc(b.cls_no||'')}" placeholder="Classification no."><label>${b.has_cert?'Replace':'Add'} certificate photo<input name="img" type="file" accept="image/*"></label><button>Save</button></form></details>`;
+ return h;
+};
+function periodRange(p,d){
+ const x=new Date(d+'T00:00:00');let s,e;
+ if(p==='day'){s=x;e=new Date(x);e.setDate(e.getDate()+1)}
+ else if(p==='week'){s=new Date(x);s.setDate(s.getDate()-s.getDay());e=new Date(s);e.setDate(e.getDate()+7)}
+ else if(p==='month'){s=new Date(x.getFullYear(),x.getMonth(),1);e=new Date(x.getFullYear(),x.getMonth()+1,1)}
+ else{s=new Date(x.getFullYear(),0,1);e=new Date(x.getFullYear()+1,0,1)}
+ return [s.toISOString(),e.toISOString()];
+}
+async function loadRange(){
+ const [a,b]=periodRange(D.period,D.date),q=c=>sb.from('issue_history').select('*').gte(c,a).lt(c,b).eq('cancelled',false).order('id'),m=new Map();
+ [...((await q('issued_at')).data||[]),...((await q('returned_at')).data||[])].forEach(i=>m.set(i.id,i));
+ D.hist=[...m.values()];D.rng=[a,b];
+}
+const picker=()=>`<select id="pperiod" aria-label="Period">${['day','week','month','year'].map(p=>`<option value="${p}"${p===D.period?' selected':''}>By ${p}</option>`).join('')}</select><input id="pdate" type="date" value="${D.date}" aria-label="Date">${D.period==='week'?`<p>${new Date(D.rng[0]).toLocaleDateString('en-CA')} to ${new Date(new Date(D.rng[1]).getTime()-1).toLocaleDateString('en-CA')}</p>`:''}`;
+function vRegister(){
+ const L=D.hist||[];
+ const li=i=>`<li><button data-go="welder" data-arg="${esc(i.welder_id)}">${esc(i.welder_id)} ${esc(i.welder_name)}</button><strong>#${i.id}</strong> ${esc(i.classification)} ${esc(i.size)} mm, batch ${esc(i.batch)}, project ${esc(i.project)}<div class="half"><div><strong>Issued</strong><br>${fmt(i.qty,i.unit)}<br>${new Date(i.issued_at).toLocaleString()}<br>by ${esc(i.issued_by_name)}</div><div><strong>Returned</strong><br>`+(i.returned_at?`${fmt(i.returned_qty,i.unit)}<br>${new Date(i.returned_at).toLocaleString()}`:'Open')+'</div></div></li>';
+ return `${back}<h2>Issue / Return Register</h2>${exportBar()}${picker()}<h3>Issue and return (${L.length})</h3><ul>${L.map(li).join('')||'<li>No records.</li>'}</ul>`;
+}
+function vProject(){
+ const a=new Date(D.rng[0]),b=new Date(D.rng[1]),L=(D.hist||[]).filter(i=>new Date(i.issued_at)>=a&&new Date(i.issued_at)<b);
+ const agg=kf=>{const m={};for(const i of L){const k=kf(i)+'|'+i.unit,t=m[k]||={name:kf(i),unit:i.unit,iss:0,back:0,open:0,w:new Set()};t.iss+=i.qty;t.w.add(i.welder_id);if(i.returned_at)t.back+=i.returned_qty;else t.open++}return Object.values(m).sort((x,y)=>y.iss-x.iss)};
+ const table=(rows,bars)=>{const mx={};rows.forEach(t=>mx[t.unit]=Math.max(mx[t.unit]||0,t.iss));return rows.length?`<div class="sheet"><table><tr><th>Name</th><th>Welders</th><th>Issued</th><th>Returned</th><th>Consumed</th><th>Open</th>${bars?'<th>Comparison</th>':''}</tr>${rows.map(t=>`<tr><td>${esc(t.name)}</td><td>${t.w.size}</td><td>${fmt(t.iss,t.unit)}</td><td>${fmt(t.back,t.unit)}</td><td>${t.open?'-':fmt(t.iss-t.back,t.unit)}</td><td>${t.open}</td>${bars?`<td style="min-width:120px"><div style="background:var(--accent);height:12px;width:${Math.round(100*t.iss/mx[t.unit])}%"></div></td>`:''}</tr>`).join('')}</table></div>`:'<p>No records.</p>'};
+ return `${back}<h2>Project Reports</h2>${exportBar()}${picker()}<h3>Compare projects</h3>${table(agg(i=>String(i.project).toUpperCase()),1)}<h3>By project and block</h3>${table(agg(i=>String(i.project).toUpperCase()+' / block '+i.block),0)}<p>Stock is held for the whole yard, not split by project. Consumed shows once every issue in the row is returned.</p>`;
+}
+function vDaily(){
+ const L=D.hist||[],G={},day=a=>new Date(a).toLocaleDateString('en-CA'),tm=a=>new Date(a).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+ L.forEach(i=>{(G[[i.welder_id,i.classification,i.size,i.batch,i.unit].join('|')]||=[]).push(i)});
+ const uniq=(g,f)=>[...new Set(g.map(f).filter(Boolean))].join(', ')||'-';
+ const rows=Object.values(G).map(g=>{
+  const i=g[0],done=g.filter(x=>x.returned_at),open=g.length-done.length,iss=g.reduce((t,x)=>t+x.qty,0),back=done.reduce((t,x)=>t+x.returned_qty,0);
+  return `<tr><td><button data-go="welder" data-arg="${esc(i.welder_id)}">${esc(i.welder_id)}</button></td>`+[fmt(iss,i.unit),fmt(back,i.unit)+(open?`, ${open} open`:''),open?'-':fmt(iss-back,i.unit),i.classification,uniq(g,x=>x.filler),i.size,i.batch,i.cert_no||'-',i.cls_no||'-',i.type,uniq(g,x=>x.id),uniq(g,x=>x.vessel),uniq(g,x=>x.project),uniq(g,x=>x.joint),uniq(g,x=>x.wps),uniq(g,x=>x.main_code),uniq(g,x=>x.sub_code),uniq(g,x=>x.shift),uniq(g,x=>x.yard),uniq(g,x=>day(x.issued_at)+' '+tm(x.issued_at)),uniq(g,x=>x.returned_at&&day(x.returned_at)+' '+tm(x.returned_at))].map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>';
+ }).join('');
+ const T={};
+ L.forEach(i=>{const t=T[i.classification+' '+i.size+' mm|'+i.unit]||={n:i.classification+' '+i.size+' mm',u:i.unit,iss:0,back:0};if(day(i.issued_at)===D.date)t.iss+=i.qty;if(i.returned_at&&day(i.returned_at)===D.date)t.back+=i.returned_qty});
+ const head=['Welder','Issued','Returned','Consumed','Classification','Filler','Size mm','Lot','Cert no','Class no','Type','No','Vessel','Project','Joint','WPS','Main code','Sub code','Shift','Yard/Cont','Issue time','Return time'];
+ return `${back}<h2>Daily Summary</h2>${exportBar()}<input id="ddate" type="date" value="${D.date}" aria-label="Date"><p>${L.length} issues, ${L.filter(x=>!x.returned_at).length} not yet returned</p><ul>${Object.values(T).map(t=>`<li><strong>${esc(t.n)}</strong><br>Issued ${fmt(t.iss,t.u)}, returned ${fmt(t.back,t.u)}</li>`).join('')}</ul>`+(L.length?`<div class="sheet"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows}</table></div>`:'<p>No issues or returns on this date.</p>');
+}
+const vOpen=()=>{const L=(D.hist||[]).map(i=>`<li><button data-go="welder" data-arg="${esc(i.welder_id)}">${esc(i.welder_id)} ${esc(i.welder_name)}</button>#${i.id} ${esc(i.classification)} ${esc(i.size)} mm, ${fmt(i.qty,i.unit)}, batch ${esc(i.batch)}<br>Out ${((Date.now()-new Date(i.issued_at))/36e5).toFixed(1)} h${i.cancel_pending?', \u26a0 cancellation requested':''}${i.type==='Electrode (SMAW)'&&(Date.now()-new Date(i.issued_at))/36e5>4?', \u26a0 over 4 h, rebake or scrap':''}</li>`).join('');return `${back}<h2>Open Issues</h2><p>${(D.hist||[]).length} not yet returned. Check at shift end.</p><ul>${L||'<li>Nothing outstanding.</li>'}</ul>`};
+const vUsers=()=>`${back}<h2>Users</h2><ul>${(D.users||[]).map(u=>`<li><strong>${esc(u.display_name)}</strong> ${esc(u.email)}<form data-act="role" data-user="${u.id}"><select name="role">${ROLES.map(r=>`<option${r===u.role?' selected':''}>${r}</option>`).join('')}</select><select name="active"><option value="1"${u.active?' selected':''}>Active</option><option value="0"${u.active?'':' selected'}>Disabled</option></select><button>Save</button></form></li>`).join('')}</ul>`;
+const vAudit=()=>`${back}<h2>Audit trail</h2><p>Hash chain: ${D.ok===true?'intact':D.ok===false?'\u26a0 BROKEN':'unknown'}</p><ul>${(D.audit||[]).map(a=>`<li>${new Date(a.at).toLocaleString()}<br><strong>${esc(a.action)}</strong> ${esc(a.details)}</li>`).join('')}</ul>`;
+const V={register:vRegister,project:vProject,daily:vDaily,approvals:vApprovals,baking:()=>vOven('baking'),holding:()=>vOven('holding'),settings:vSettings,setup:vSetup,login:vLogin,pending:vPending,home:vHome,welders:vWelders,welder:vWelder,stock:vStock,open:vOpen,users:vUsers,audit:vAudit};
+function render(){$('#app').innerHTML=`<p role="status">${esc(msg)}</p>`+(V[view]?V[view]():'')}
+
+const ACT={
+ async binfo(f,v){const file=v.img;let img=null;if(file&&file.size)img=await shrink(file,1200);await call('update_batch_info',{p_id:Number(f.dataset.batch),p_type:v.type,p_cert:v.cert,p_cls:v.cls,p_image:img});msg='Certificate details saved.';D.certImg={};await go('stock')},
+ async corr(f,v){const i=(D.hist||[]).find(i=>String(i.id)===f.dataset.issue),q=i&&base(v.qty,i.unit);if(!i||q===null)throw new Error('Enter a valid quantity.');await call('request_return_correction',{p_issue:i.id,p_qty:q,p_reason:v.reason});msg='Correction sent for approval.';await go('welder',arg)},
+ async cancel(f,v){await call('request_cancel',{p_issue:Number(f.dataset.issue),p_reason:v.reason});msg='Cancellation sent for approval.';await go('welder',arg)},
+ async oven(f,v){const b=(D.batches||[]).find(b=>String(b.id)===v.batch),q=b&&base(v.qty,b.unit);if(!b||!q)throw new Error('Choose a batch and enter a valid quantity.');
+  await call('log_oven',{p_kind:view,p_oven:v.oven,p_location:v.location,p_shift:v.shift,p_batch:b.id,p_brand:v.brand,p_load:v.load,p_temp:Number(v.temp),p_start:v.start,p_end:v.end,p_qty:q});
+  const S=D.set||{},t=Number(v.temp),bad=t<Number(S[view+'_min'])||t>Number(S[view+'_max']);
+  msg=bad?`\u26a0 Saved, but ${t} \u00b0C is outside ${S[view+'_min']}-${S[view+'_max']} \u00b0C. Inform the Welding Engineer.`:'Entry saved.';await go(view)},
+ async settings(f,v){for(const k of Object.keys(v))if(String(D.set?.[k]??'')!==String(v[k]))await call('set_setting',{p_key:k,p_value:String(v[k])});msg='Settings saved.';D.set=null;await go('settings')},
+ async setup(f,v){localStorage.setItem('wccs-cfg',JSON.stringify({u:v.u.trim(),k:v.k.trim()}));await boot()},
+ async login(f,v){const {error}=await sb.auth.signInWithPassword({email:v.email.trim(),password:v.password});if(error)throw error;msg='';await enter()},
+ async signup(f,v){if(v.password.length<8)throw new Error('Use a password of 8 or more characters.');const {data,error}=await sb.auth.signUp({email:v.email.trim(),password:v.password,options:{data:{name:v.name.trim()}}});if(error)throw error;if(!data.session){signup=false;msg='Account created. Confirm your email, then sign in.';return render()}msg='';await enter()},
+ async addwelder(f,v){await call('add_welder',{p_id:v.id,p_name:v.name,p_project:v.project});msg='Welder added.';await go('welder',v.id.trim().toUpperCase())},
+ async qual(f,v){await call('save_card',{p_id:arg,p_process:v.process,p_code:v.code,p_qualified:v.qualified||null,p_valid:v.valid||null,p_issued_by:v.issued_by,p_issuer_name:v.issuer_name,p_pno:v.pno,p_fno:v.fno,p_od:v.od,p_thk:v.thk,p_pos:v.pos,p_remarks:v.remarks});await call('set_welder_active',{p_id:arg,p_active:v.active==='1'});msg='Saved.';await go('welder',arg)},
+ async receive(f,v){const q=base(v.qty,v.unit),m=base(v.min||'0',v.unit);if(!q||m===null)throw new Error('Enter valid quantities.');await call('receive_batch',{p_type:v.type,p_class:v.classification,p_size:v.size.replace(/\s*mm$/i,''),p_batch:v.batch,p_unit:v.unit,p_qty:q,p_min:m,p_expiry:v.expiry,p_cert:v.cert,p_cls:v.cls});msg='Stock received. It stays in quarantine until accepted.';await go('stock')},
+ async issue(f,v){const b=(D.batches||[]).find(b=>String(b.id)===v.stock),q=b&&base(v.qty,b.unit);if(!b||!q)throw new Error('Choose a batch and enter a valid quantity.');await call('issue_electrode',{p_key:v.key,p_welder:arg,p_batch:b.id,p_project:v.project,p_block:v.block,p_location:v.location,p_joint:v.joint,p_wps:v.wps,p_vessel:v.vessel,p_main:v.main,p_sub:v.sub,p_shift:v.shift,p_yard:v.yard,p_filler:v.filler,p_qty:q,p_method:idMethod});msg='Issued.';await go('welder',arg)},
+ async return(f,v){const i=(D.hist||[]).find(i=>String(i.id)===f.dataset.issue),q=i&&base(v.unused,i.unit);if(q===null||!i)throw new Error('Enter a valid quantity.');await call('return_issue',{p_issue:i.id,p_qty:q,p_restock:v.fate==='1',p_method:idMethod});msg='Return recorded.';await go('welder',arg)},
+ async role(f,v){await call('admin_set_role',{p_user:f.dataset.user,p_role:v.role,p_active:v.active==='1'});msg='Saved.';await go('users')}
+};
+document.addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,a=f.dataset.act;if(!a||busy)return;
+ busy=true;msg='';
+ try{await ACT[a](f,fd(f))}catch(x){msg='\u26a0 '+(x.message||x);render();scrollTo(0,0)}
+ busy=false;
+});
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.go){msg='';if(['baking','holding','daily','register','project'].includes(t.dataset.go))D.date=today();if(t.dataset.go==='welder')idMethod='Manual';return go(t.dataset.go,t.dataset.arg||'')}
+ if(t.dataset.out){await sb.auth.signOut();me=null;view='login';msg='';return render()}
+ if(t.dataset.signup){signup=!signup;msg='';return render()}
+ if(t.dataset.copy||t.dataset.share){
+  const text=t.dataset.copy?SQL:location.origin+location.pathname+'#u='+encodeURIComponent(cfg().u)+'&k='+encodeURIComponent(cfg().k);
+  try{await navigator.clipboard.writeText(text);msg=t.dataset.copy?'Setup SQL copied.':'Setup link copied. Send it to your team.'}catch(x){msg='Could not copy automatically. '+(t.dataset.copy?'Select the text in the box and copy it.':'')}
+  return render();
+ }
+ if(t.dataset.certview){try{const r=await sb.from('batches').select('cert_image').eq('id',Number(t.dataset.certview)).single();(D.certImg||={})[t.dataset.certview]=r.data.cert_image}catch(x){msg='\u26a0 '+x.message}return render()}
+ if(t.dataset.template)return templateNow(t.dataset.template);
+ if(t.dataset.backup)return backupNow();
+ if(t.dataset.export){await exportXlsx();return}
+ if(t.dataset.check){try{await call('check_oven',{p_log:Number(t.dataset.check)});msg='Checked.'}catch(x){msg='\u26a0 '+x.message}return go(view)}
+ if(t.dataset.acorr){try{await call('approve_return_correction',{p_issue:Number(t.dataset.acorr)});msg='Return corrected.'}catch(x){msg='\u26a0 '+x.message}return go(view,arg)}
+ if(t.dataset.acancel){try{await call('approve_cancel',{p_issue:Number(t.dataset.acancel)});msg='Issue cancelled. Stock restored.'}catch(x){msg='\u26a0 '+x.message}return go(view,arg)}
+ if(t.dataset.review){try{await call('review_batch',{p_id:Number(t.dataset.review),p_accept:!!t.dataset.yes});msg='Done.'}catch(x){msg='\u26a0 '+x.message}return go('stock')}
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){if(e.target.value.length===1)qStart=Date.now();D.q=e.target.value;$('#res').innerHTML=welderRows(e.target.value)}});
+document.addEventListener('change',e=>{
+ if(e.target.id==='impwelder'||e.target.id==='impstock'){importFile(e.target.files[0],e.target.id==='impwelder'?'welder':'stock');return}
+ if(e.target.id==='photo'||e.target.id==='sign'){setImage(e.target.id,e.target.files[0]);return}
+ if(e.target.id==='pperiod'){D.period=e.target.value;return go(view)}
+ if(e.target.id==='pdate'&&e.target.value){D.date=e.target.value;return go(view)}
+ if((e.target.id==='odate'||e.target.id==='ddate')&&e.target.value){D.date=e.target.value;return go(view)}
+ if(e.target.name==='stock'&&e.target.form?.elements.filler){
+  const o=e.target.selectedOptions[0],el=e.target.form.elements.filler,v=((o?.dataset.cls||'').match(/E\d{2,3}[A-Z0-9-]*/i)||[o?.dataset.cls||''])[0].toUpperCase();
+  if(!el.value||el.value===el.dataset.auto){el.value=v;el.dataset.auto=v}
+ }
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&e.target.id==='q'&&e.target.value.trim()){
+  e.preventDefault();const id=e.target.value.trim().toUpperCase(),w=(D.welders||[]).find(w=>w.id===id);
+  if(w){idMethod=(Date.now()-qStart)/id.length<50?'Barcode':'Manual';msg='';go('welder',w.id)}else{msg='\u26a0 Invalid barcode or welder not registered: '+id;render()}
+ }
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sb&&me&&['home','stock','open','welder'].includes(view))go(view,arg)});
+boot();
+</script>
+<script>
+(()=>{
+ const st=document.createElement('style');st.textContent='.demo{border:2px dashed var(--accent);border-radius:6px;padding:8px 12px;font-size:14px;margin:8px 0}';document.head.appendChild(st);
+ const people=[['admin@demo.com','Admin'],['store@demo.com','Storekeeper'],['eng@demo.com','Welding Engineer'],['sup@demo.com','Supervisor'],['audit@demo.com','Auditor']];
+ const note=()=>`<div class="demo"><h3>Review demo: choose a role</h3>${people.map(([e,r])=>`<button data-demo-login="${e}">Sign in as ${r}</button>`).join('')}<p>Or sign in with any demo email above and the password demo1234.</p><button data-demo-reset="1">Reset demo data</button></div>`;
+ const vl=V.login;V.login=()=>vl()+note();
+ const r0=render;render=function(){r0();$('#app').insertAdjacentHTML('afterbegin','<p class="demo">DEMO MODE: sample data kept on this device only. Nothing is sent to a server.</p>')};
+ document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.demoLogin){await sb.auth.signInWithPassword({email:t.dataset.demoLogin,password:'demo1234'});msg='';await enter()}
+  if(t.dataset.demoReset&&confirm('Reset all demo data?')){window.__demoReset();location.reload()}
+ });
+ const sv=saveBlob;saveBlob=async function(name,data,type){try{const dl=await window.claude?.use?.('downloads');if(dl){await dl.save({filename:name,data});return}}catch(e){}sv(name,data,type)};
+ render();
+})();
+</script>
+</body></html>
